@@ -231,6 +231,17 @@ same C++. The full write-up is the [PhuzzBox plan](https://claude.ai/artifact/A2
    filters, the one at your ear heard beside the other ear's bass; a view of Koenig's manometric
    flames. Tested against his formula, the monopole's radiation Q, the driven oscillator and the
    engine against the model.
+7. **Quantum fields** (Jesse, 2026-12-13: a 2D CFT pedal, as Forte's 2D CFT keyboard; two concepts,
+   and he asked for both). The **Conformal Ring** landed 2026-12-13: the bass is a source for an
+   operator on a ring of a two-dimensional conformal field theory (Forte's catalog: the circle, the
+   orbifold, the three isolated c = 1 theories, the minimal models, two past c = 1), heard by Kubo's
+   linear response at two pickups, one at the source and one round the ring (a line of spin s turned
+   by sθ); what the lines dissipate heats the ring, its temperature solved from the partition function
+   and its lines then the warm ring's, cooling into a bath of a few nanokelvin. Tested against the
+   circle's partition function and Cardy's limit, the primaries' lines from their correlator's
+   Fourier transform, T + T̄'s from the Virasoro algebra, KMS, the rotor under a flux, the engine's
+   answer against Kubo's sum over lines, and the heat against the work. Next: the bass playing
+   Forte's keyboard, a pitch tracker sizing the ring so that its gap is the note played.
 
 ## The standalone app
 

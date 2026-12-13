@@ -878,6 +878,10 @@ body.one-screen .card .canvas.springs { flex: 1 1 0; height: auto; min-height: 1
 /* the Doppler's enclosure: road-sign teal, with white */
 :root[data-pedal="doppler"] { --enclosure: #1f4e5f; --enclosure-ink: #e9f3f5; }
 
+/* ---- cft/style.css */
+/* the Conformal Ring's enclosure: a deep violet, with the mint of a cold ring's glow */
+:root[data-pedal="cft"] { --enclosure: #1b1036; --enclosure-ink: #c9f2e4; }
+
 /* ---- native/app/app.css */
 /* app.css — the app window's own styles, after the site's shared/pedal.css (whose one-screen
    layout, from shared/layout.js, the window uses as the pages do). */
@@ -2066,6 +2070,8 @@ const SECTIONS = [
     blurb: 'Sound that has to travel, from a source that moves: tape running past its heads, a horn spinning past a microphone, a car going by. As the delay changes, the pitch bends, heard at the retarded time.' },
   { id: 'gravity', title: 'Gravity', short: 'Gravity',
     blurb: 'Spacetime itself as the resonator: a black hole, struck by your bass, rings down in its quasinormal modes.' },
+  { id: 'quantum', title: 'Quantum fields', short: 'Quantum',
+    blurb: 'A quantum field theory as the resonator: a ring of a two-dimensional conformal field theory, whose states are fixed by symmetry alone, answering your bass at their energies and warming as you play.' },
 ];
 
 const PEDALS = [
@@ -2218,6 +2224,11 @@ const PEDALS = [
     id: 'doppler', section: 'motion', name: 'Doppler', version: '0.2.0', ready: true, plugin: { code: 'Dopp' }, enclosure: ['#1f4e5f', '#e9f3f5'],
     after: 'a car, a train, a jet going by',
     blurb: 'Your bass rides past you on a straight road, again and again, heard at its retarded time: the pitch falls as it goes, and past Mach 1 it arrives as a boom, half of it backwards.',
+  },
+  {
+    id: 'cft', section: 'quantum', name: 'Conformal Ring', version: '0.1.0', ready: true, plugin: { code: 'CFTr' }, enclosure: ['#1b1036', '#c9f2e4'],
+    after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
+    blurb: 'Your bass is a source for an operator on a ring of a conformal field theory: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
   },
 ];
 
@@ -3852,8 +3863,119 @@ const PEDAL = {
 return { PEDAL };
 })();
 
-// ---- bandgap/src/bandgap-params.js
+// ---- cft/src/cft-params.js
 const __m52 = (() => {
+
+// cft-params.js — the Conformal Ring's controls. Your bass is a source for an operator of a
+// two-dimensional conformal field theory living on a ring; the pickups hear the ring's linear
+// response, and the work your bass does on the ring heats it.
+
+const ON_LINE = (P) => P.theory === 'circle' || P.theory === 'orbifold';
+
+const ring = [
+  { id: 'theory', label: 'Theory', type: 'select', def: 'circle', perform: false,
+    options: [['circle', 'Circle'], ['orbifold', 'Orbifold'],
+      ['tetrahedral', 'Tetrahedral'], ['octahedral', 'Octahedral'], ['icosahedral', 'Icosahedral'],
+      ['minimal', 'Minimal model'], ['z5', 'ℤ₅ parafermions'], ['tt', 'Tricritical Ising²']],
+    hint: 'Which conformal field theory the ring is made of. Every unitary theory with c = 1 is a boson on a circle of some radius (Circle), the same on the circle folded in half (Orbifold), or one of three isolated theories, SU(2)₁ divided by the rotations of the tetrahedron, the octahedron or the icosahedron; below c = 1 every one is a minimal model; above it, the ℤ₅ parafermions (c = 8/7, the lowest known) and the tricritical Ising model squared (c = 7/5).' },
+  { id: 'radius', label: 'Radius', min: 1, max: 8, def: 1.618, log: true, unit: '', decimals: 3, perform: true, showIf: ON_LINE,
+    hint: 'The radius R of the circle the boson lives on (R and 1/R are one theory, so it starts at the self-dual point R = 1). It moves the lines: the lightest operator\'s stand at 1 + 2R²N times the note, its oscillations climbing away as R grows, and at R = 1 they are the odd harmonics. An expression pedal sweeps it.' },
+  { id: 'series', label: 'Series', type: 'select', def: 'A', options: [['A', 'A'], ['D', 'D'], ['E', 'E']], showIf: (P) => P.theory === 'minimal',
+    hint: 'Which of Cappelli, Itzykson and Zuber\'s modular invariants pairs the minimal model\'s representations: A at every m, D from m = 5, E only at m = 11, 12, 17, 18, 29 and 30 (the nearest is taken).' },
+  { id: 'm', label: 'm', min: 3, max: 30, def: 3, step: 1, unit: '', decimals: 0, showIf: (P) => P.theory === 'minimal',
+    hint: 'Which minimal model, c = 1 − 6/m(m + 1): 3 is the Ising model (c = ½), 4 the tricritical Ising model, 5 with D the three-state Potts model.' },
+  { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1, perform: true,
+    hint: 'The ring\'s size, as the frequency its operator\'s note sounds at: the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
+  { id: 'flux', label: 'Flux', min: 0, max: 1, def: 0, unit: 'Φ₀', decimals: 2, showIf: (P) => P.theory === 'circle',
+    hint: 'A flux threaded through the ring, in flux quanta: every momentum is shifted by it, as an electron\'s on a ring round a solenoid is (Aharonov and Bohm). The lightest operator\'s line moves from the note to 1 + 2Φ/Φ₀ times it, an octave up at half a quantum; a whole quantum is no flux at all.' },
+];
+
+const operator = [
+  { id: 'probe', label: 'Operator', type: 'select', def: 'lightest',
+    options: [['energy', 'T + T̄'], ['modulus', 'Modulus'], ['lightest', 'Lightest'], ['primary', 'Primary']],
+    hint: 'The operator your bass is a source for: T + T̄ (the energy density), the modulus, the theory\'s lightest operator, or a primary of your choice. T + T̄ has lines at 2, 3, 4 … times the note (a missing fundamental) cold, and the note itself once warm; the lightest operator sounds its family, Δ + N; the modulus is the operator that moves the radius (the minimal models have none, and play T + T̄ instead).' },
+  { id: 'pm', label: 'Momentum', min: -6, max: 6, def: 1, step: 1, unit: '', decimals: 0, showIf: (P) => P.probe === 'primary' && ON_LINE(P),
+    hint: 'The vertex operator\'s momentum m: weights h = (m/R + nR)²/4 and h̄ = (m/R − nR)²/4.' },
+  { id: 'pn', label: 'Winding', min: -6, max: 6, def: 1, step: 1, unit: '', decimals: 0, showIf: (P) => P.probe === 'primary' && ON_LINE(P),
+    hint: 'The vertex operator\'s winding n. With both m and n it spins (spin mn), and its lines spread between the pickups.' },
+  { id: 'pindex', label: 'Primary', min: 1, max: 48, def: 2, step: 1, unit: '', decimals: 0, showIf: (P) => P.probe === 'primary' && !ON_LINE(P),
+    hint: 'Which of the theory\'s primary fields, counted from the lightest.' },
+  { id: 'contact', label: 'Contact time', min: 2e-5, max: 2e-3, def: 1.5e-4, log: true, unit: 'ms', scale: 1000, decimals: 2,
+    hint: 'How long the source takes to act: the operator is smeared over this time at the source and at the pickups, so lines above 1/(2π × it) are reached less (by e^(−(2πfτ)²)). Shorter is brighter.' },
+];
+
+const heat = [
+  { id: 'coupling', label: 'Coupling', min: 0.001, max: 3, def: 0.5, log: true, unit: 'quanta/V', decimals: 3, perform: true,
+    hint: 'How hard your bass pushes on the ring: a volt at the source shifts its energy by this many quanta of its note. The work it does heats the ring, as the square of the coupling; a warm ring sounds new lines.' },
+  { id: 'cooling', label: 'Cooling time', min: 0.05, max: 20, def: 1.5, log: true, unit: 's', decimals: 2,
+    hint: 'How fast the ring gives its heat to the bath it sits in: the time for its extra energy to fall by e.' },
+  { id: 'bath', label: 'Bath temperature', min: 0, max: 20, def: 0, unit: 'nK', decimals: 1,
+    hint: 'The temperature the ring cools to, in nanokelvin: a quantum of a note in the bass\'s range is a few nanokelvin, so a ring that sounds is colder than any ultracold atoms yet.' },
+  { id: 'rotation', label: 'Rotation', min: -0.99, max: 0.99, def: 0, unit: '% of v', scale: 100, decimals: 0,
+    hint: 'How fast the ring turns, as a fraction of the speed of its waves: at the same energy, the waves moving with it run hotter than those moving against it (the left movers at T/(1 − Ω), the right at T/(1 + Ω)), so the lines whose states spin with it grow.' },
+];
+
+const output = [
+  { id: 'decay', label: 'Ring time', min: 0.1, max: 20, def: 2, log: true, unit: 's', decimals: 2, perform: true,
+    hint: 'How long the note\'s line rings after the bass stops, to 60 dB down; a line k times higher dies k times faster (a constant Q).' },
+  { id: 'angle', label: 'Pickup angle', min: 0, max: 180, def: 90, unit: '°', decimals: 0,
+    hint: 'How far round the ring the right pickup sits from the left, which is at the source: a line of spin s reaches it turned by s × the angle, so the lines whose states spin spread between your ears. At 0° the two are one pickup, and the sound is mono.' },
+  { id: 'mix', label: 'Ring', min: 0, max: 4, def: 2, unit: '%', scale: 100, decimals: 0, perform: true,
+    hint: 'How much of the ring is mixed in. At 100 % the ring\'s loudest answer to a sine in a bass\'s range (30 Hz to 1 kHz) is at the sine\'s own level (the pickups\' gain follows the ring as it warms, so heat changes what you hear, not how loud).' },
+  { id: 'dry', label: 'Dry', min: 0, max: 1, def: 1, unit: '%', scale: 100, decimals: 0,
+    hint: 'Your bass as it came in.' },
+  { id: 'level', label: 'Level', min: -24, max: 12, def: 0, unit: 'dB', decimals: 1,
+    hint: 'Gain after the mix, in decibels.' },
+];
+
+const GROUPS = [
+  { name: 'The ring', params: ring },
+  { name: 'The operator', params: operator },
+  { name: 'Heat', params: heat },
+  { name: 'Pickups and output', params: output },
+];
+
+const PRESETS = {
+  'Golden ring': { theory: 'circle', radius: 1.618, flux: 0, probe: 'lightest', note: 41.2, contact: 1.5e-4, coupling: 0.5, cooling: 1.5, bath: 0, rotation: 0, decay: 2, angle: 90, mix: 2, dry: 1 },
+  'Self-dual point': { theory: 'circle', radius: 1, probe: 'lightest', note: 41.2 },
+  'Hot rotor': { theory: 'circle', radius: 3, probe: 'lightest', note: 41.2, coupling: 1.5, cooling: 3 },
+  'Energy density': { theory: 'circle', probe: 'energy', note: 20.6, coupling: 0.01, contact: 1e-4 },
+  'Spinning vertex operator': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, note: 41.2, coupling: 0.1, angle: 120 },
+  'Turning ring': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, coupling: 0.1, rotation: 0.6, angle: 120 },
+  'Half a flux quantum': { theory: 'circle', radius: 3, flux: 0.5, probe: 'lightest', coupling: 1.5 },
+  'Ising model': { theory: 'minimal', series: 'A', m: 3, probe: 'lightest', note: 41.2 },
+  'Three-state Potts model': { theory: 'minimal', series: 'D', m: 5, probe: 'lightest', note: 41.2 },
+  'Icosahedral, warming': { theory: 'icosahedral', probe: 'energy', note: 41.2, coupling: 0.02 },
+  'Warm bath': { theory: 'circle', radius: 1.618, probe: 'lightest', bath: 8 },
+};
+const KEEP = ['level'];
+
+return { GROUPS, PRESETS, KEEP };
+})();
+
+// ---- cft/src/cft-pedal.js
+const __m51 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m52;
+// cft-pedal.js — the Conformal Ring's descriptor: everything a host needs to run it without its
+// page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
+
+
+const PEDAL = {
+  id: 'cft',
+  name: 'Conformal Ring',
+  description: 'Your bass is a source on a ring of a two-dimensional conformal field theory: the ring answers at its own states, and the work you do on it heats it',
+  groups: GROUPS, presets: PRESETS, keep: KEEP,
+  guitar: {}, // the same for a guitar as for a bass
+  // the parameter an expression pedal moves (shared/midi.js maps MIDI CC 1 to it unless taught)
+  expression: 'radius',
+  wasm: { binary: () => new URL('../wasm/cft.wasm', location.href).href },
+};
+
+return { PEDAL };
+})();
+
+// ---- bandgap/src/bandgap-params.js
+const __m54 = (() => {
 
 // bandgap-params.js — the Bandgap's controls. Values in SI units; `scale` shows them in friendlier ones.
 
@@ -3915,8 +4037,8 @@ return { DIODES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- bandgap/src/bandgap-pedal.js
-const __m51 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m52;
+const __m53 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m54;
 // bandgap-pedal.js — the Bandgap's descriptor: everything a host needs to run it without its page.
 // Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs (the C++ tables).
 
@@ -3935,7 +4057,7 @@ return { PEDAL };
 })();
 
 // ---- michelson/src/michelson-params.js
-const __m54 = (() => {
+const __m56 = (() => {
 
 // michelson-params.js — the Michelson Interferometer's controls. Values in SI units; `scale` shows
 // them in friendlier ones.
@@ -3992,8 +4114,8 @@ return { SOURCES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- michelson/src/michelson-pedal.js
-const __m53 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m54;
+const __m55 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m56;
 // michelson-pedal.js — the Michelson Interferometer's descriptor: everything a host needs to run it
 // without its page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
 
@@ -4012,7 +4134,7 @@ return { PEDAL };
 })();
 
 // ---- lampvibe/src/lampvibe-params.js
-const __m56 = (() => {
+const __m58 = (() => {
 
 // lampvibe-params.js — the Lamp Vibe's controls. Values in SI units; `scale` shows them in
 // friendlier ones.
@@ -4063,8 +4185,8 @@ return { BULBS, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- lampvibe/src/lampvibe-pedal.js
-const __m55 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m56;
+const __m57 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m58;
 // lampvibe-pedal.js — the Lamp Vibe's descriptor: everything a host needs to run it
 // without its page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
 
@@ -4085,7 +4207,7 @@ return { PEDAL };
 })();
 
 // ---- cable/src/cable-params.js
-const __m58 = (() => {
+const __m60 = (() => {
 
 // cable-params.js — the Transatlantic Cable's controls. Values in SI units; `scale` shows them in
 // friendlier ones.
@@ -4138,8 +4260,8 @@ return { CABLES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- cable/src/cable-pedal.js
-const __m57 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m58;
+const __m59 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m60;
 // cable-pedal.js — the Transatlantic Cable's descriptor: everything a host needs to run it
 // without its page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
 
@@ -4158,7 +4280,7 @@ return { PEDAL };
 })();
 
 // ---- ringmod/src/ringmod-params.js
-const __m60 = (() => {
+const __m62 = (() => {
 
 // ringmod-params.js — the Ring Modulator's controls. Values in SI units; `scale` shows them in friendlier ones.
 
@@ -4214,8 +4336,8 @@ return { DIODES, WAVES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- ringmod/src/ringmod-pedal.js
-const __m59 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m60;
+const __m61 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m62;
 // ringmod-pedal.js — the Ring Modulator's descriptor: everything a host needs to run it without its page.
 // Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs (the C++ tables).
 
@@ -4236,7 +4358,7 @@ return { PEDAL };
 })();
 
 // ---- radio/src/radio-params.js
-const __m62 = (() => {
+const __m64 = (() => {
 
 // radio-params.js — the Crystal Radio's controls. Values in SI units; `scale` shows them in friendlier ones.
 
@@ -4294,8 +4416,8 @@ return { DIODES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- radio/src/radio-pedal.js
-const __m61 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m62;
+const __m63 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m64;
 // radio-pedal.js — the Crystal Radio's descriptor: everything a host needs to run it without its page.
 // Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs (the C++ tables).
 
@@ -4316,7 +4438,7 @@ return { PEDAL };
 })();
 
 // ---- tunnel/src/tunnel-params.js
-const __m64 = (() => {
+const __m66 = (() => {
 
 // tunnel-params.js — the Tunnel Diode's controls. Values in SI units; `scale` shows them in friendlier ones.
 
@@ -4365,8 +4487,8 @@ return { CIRCUITS, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- tunnel/src/tunnel-pedal.js
-const __m63 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m64;
+const __m65 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m66;
 // tunnel-pedal.js — the Tunnel Diode's descriptor: everything a host needs to run it without its page.
 // Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs (the C++ tables).
 
@@ -4387,7 +4509,7 @@ return { PEDAL };
 })();
 
 // ---- bbd/src/bbd-params.js
-const __m66 = (() => {
+const __m68 = (() => {
 
 // bbd-params.js — the Bucket Brigade's controls. Values in SI units; `scale` shows them in friendlier ones.
 
@@ -4440,8 +4562,8 @@ return { CHIPS, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- bbd/src/bbd-pedal.js
-const __m65 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m66;
+const __m67 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m68;
 // bbd-pedal.js — the Bucket Brigade's descriptor: everything a host needs to run it without its page.
 // Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs (the C++ tables).
 
@@ -4461,7 +4583,7 @@ return { PEDAL };
 })();
 
 // ---- neon/src/neon-params.js
-const __m68 = (() => {
+const __m70 = (() => {
 
 // neon-params.js — the Neon Tremolo's controls. Values in SI units; `scale` shows them in
 // friendlier ones.
@@ -4516,8 +4638,8 @@ return { GASES, GROUPS, PRESETS, KEEP };
 })();
 
 // ---- neon/src/neon-pedal.js
-const __m67 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m68;
+const __m69 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m70;
 // neon-pedal.js — the Neon Tremolo's descriptor: everything a host needs to run it without its
 // page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
 
@@ -4537,7 +4659,7 @@ return { PEDAL };
 })();
 
 // ---- lens/src/lens-params.js
-const __m70 = (() => {
+const __m72 = (() => {
 
 // lens-params.js — the Gravitational Lens's controls. Values in SI units, and the lens's mass in
 // suns: your bass, a wave from far behind a point mass, bent round it on its way to you.
@@ -4579,8 +4701,8 @@ return { GROUPS, PRESETS, KEEP };
 })();
 
 // ---- lens/src/lens-pedal.js
-const __m69 = (() => {
-const { GROUPS, PRESETS, KEEP } = __m70;
+const __m71 = (() => {
+const { GROUPS, PRESETS, KEEP } = __m72;
 // lens-pedal.js — the Gravitational Lens's descriptor: everything a host needs to run it without its
 // page. Imported by the page, the Node tests and tools, and tools/gen-native-params.mjs.
 
@@ -4629,16 +4751,17 @@ const { PEDAL: PLATE } = __m43;
 const { PEDAL: SYMPATHETIC } = __m45;
 const { PEDAL: BLACKHOLE } = __m47;
 const { PEDAL: DOPPLER } = __m49;
-const { PEDAL: BANDGAP } = __m51;
-const { PEDAL: MICHELSON } = __m53;
-const { PEDAL: LAMPVIBE } = __m55;
-const { PEDAL: CABLE } = __m57;
-const { PEDAL: RINGMOD } = __m59;
-const { PEDAL: RADIO } = __m61;
-const { PEDAL: TUNNEL } = __m63;
-const { PEDAL: BBD } = __m65;
-const { PEDAL: NEON } = __m67;
-const { PEDAL: LENS } = __m69;
+const { PEDAL: CFT } = __m51;
+const { PEDAL: BANDGAP } = __m53;
+const { PEDAL: MICHELSON } = __m55;
+const { PEDAL: LAMPVIBE } = __m57;
+const { PEDAL: CABLE } = __m59;
+const { PEDAL: RINGMOD } = __m61;
+const { PEDAL: RADIO } = __m63;
+const { PEDAL: TUNNEL } = __m65;
+const { PEDAL: BBD } = __m67;
+const { PEDAL: NEON } = __m69;
+const { PEDAL: LENS } = __m71;
 // app.js — the PhuzzBox app's window: the pedal's face, the tuner, the audio settings and the
 // Controls, drawn from the same descriptors and modules as the site's page (shell.js), talking to
 // the program through window.phuzz(method, …args) (main.cpp's Program::call). It runs in the
@@ -4688,7 +4811,8 @@ const { PEDAL: LENS } = __m69;
 
 
 
-const DESCRIPTORS = Object.fromEntries([BUFFER, PHUZZ, WAH, PREAMP, TRANSFORMER, OPTO, CABINET, ENVELOPE, OCTAVE, SPRING, OPENAIR, SABINE, RUBENS, HELMHOLTZ, ECHO, ROTARY, PLATE, SYMPATHETIC, BLACKHOLE, DOPPLER, BANDGAP, MICHELSON, LAMPVIBE, CABLE, RINGMOD, RADIO, TUNNEL, BBD, NEON, LENS].map((d) => [d.id, d]));
+
+const DESCRIPTORS = Object.fromEntries([BUFFER, PHUZZ, WAH, PREAMP, TRANSFORMER, OPTO, CABINET, ENVELOPE, OCTAVE, SPRING, OPENAIR, SABINE, RUBENS, HELMHOLTZ, ECHO, ROTARY, PLATE, SYMPATHETIC, BLACKHOLE, DOPPLER, BANDGAP, MICHELSON, LAMPVIBE, CABLE, RINGMOD, RADIO, TUNNEL, BBD, NEON, LENS, CFT].map((d) => [d.id, d]));
 
 const call = (...args) => window.phuzz(...args);
 const h = (tag, attrs = {}, ...kids) => {
