@@ -240,8 +240,13 @@ same C++. The full write-up is the [PhuzzBox plan](https://claude.ai/artifact/A2
    and its lines then the warm ring's, cooling into a bath of a few nanokelvin. Tested against the
    circle's partition function and Cardy's limit, the primaries' lines from their correlator's
    Fourier transform, T + T̄'s from the Virasoro algebra, KMS, the rotor under a flux, the engine's
-   answer against Kubo's sum over lines, and the heat against the work. Next: the bass playing
-   Forte's keyboard, a pitch tracker sizing the ring so that its gap is the note played.
+   answer against Kubo's sum over lines, and the heat against the work. The **Thermal Ring** landed
+   after it: the bass plays Forte's keyboard. A tracker (block-peak onsets, YIN for the pitch) hears
+   each pluck, and its note strikes Forte's struck ring, sized so that its gap is the note and left
+   holding Strike × A² quanta in the thermal state with that mean energy; it cools while held, is
+   damped on release, and a slide resizes it adiabatically. Up to three rings sound at once. Tested
+   against the circle's and the Ising model's states enumerated afresh, Σa²/2 = E, the tracker on
+   tones and the test bass, and the ring's level against the sine that struck it.
 
 ## The standalone app
 

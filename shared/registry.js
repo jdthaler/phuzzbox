@@ -30,7 +30,7 @@ export const SECTIONS = [
   { id: 'gravity', title: 'Gravity', short: 'Gravity',
     blurb: 'Spacetime itself as the resonator: a black hole, struck by your bass, rings down in its quasinormal modes.' },
   { id: 'quantum', title: 'Quantum fields', short: 'Quantum',
-    blurb: 'A quantum field theory as the resonator: a ring of a two-dimensional conformal field theory, whose states are fixed by symmetry alone, answering your bass at their energies and warming as you play.' },
+    blurb: 'A quantum field theory as the resonator: a ring of a two-dimensional conformal field theory, whose states are fixed by symmetry alone, answering your bass at their energies or struck by it, and warming as you play.' },
 ];
 
 export const PEDALS = [
@@ -188,6 +188,11 @@ export const PEDALS = [
     id: 'cft', section: 'quantum', name: 'Conformal Ring', version: '0.1.0', ready: true, plugin: { code: 'CFTr' }, enclosure: ['#1b1036', '#c9f2e4'],
     after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
     blurb: 'Your bass is a source for an operator on a ring of a conformal field theory: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
+  },
+  {
+    id: 'thermal', section: 'quantum', name: 'Thermal Ring', version: '0.1.0', ready: true, plugin: { code: 'THRr' }, enclosure: ['#2a0f0a', '#ffd6a0'],
+    after: 'a key of the 2d CFTs of Forte, struck by your bass',
+    blurb: 'Each note you play strikes a ring of a conformal field theory sized to it, as a key of Forte\'s 2D CFT keyboard: the pluck heats the ring, and you hear the warm ring\'s spectrum, plain when soft and a crowd of lines when hard.',
   },
 ];
 
