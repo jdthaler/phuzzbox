@@ -94,7 +94,9 @@ A pluck strikes its ring once both are known, within 70 ms of it (63 ms in the t
 
 ## Solving it
 
-The ring is Forte's (`thermal-ring.cpp`, its `Ring` without the quench): each chunk of 128
+The ring is Forte's (`thermal-ring.cpp`, its `Ring` without the quench). Every theory's fixed
+lines, the states that do not move with the radius, are listed once when the pedal starts, as in
+Forte: 22 MB, in a sixth of a second. Each chunk of 128
 samples it solves β in three Newton steps from the last, lists the states up to twice the mean Δ
 and 24 temperatures above it (no higher than Δ = 64 or the ear), and keeps the 96 loudest lines,
 the ones left out giving their power to those kept. Each line is a rotor turned once a sample,
