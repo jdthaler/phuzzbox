@@ -8,7 +8,7 @@
 //   section: the physics it is made of (SECTIONS), which groups it on the landing page and in the
 //   menu, in the order PEDALS lists them
 
-export const PHUZZBOX_VERSION = '0.6.1';
+export const PHUZZBOX_VERSION = '0.7.0';
 // the site's credits link to the source; the only link to GitHub on the site (Jesse, 2026-11-01):
 // everything a reader needs is on the site itself, in How it works
 // the name of a pedal's plugin files and its AU: letters, digits, spaces, dots and hyphens only
@@ -29,6 +29,8 @@ export const SECTIONS = [
     blurb: 'Sound that has to travel, from a source that moves: tape running past its heads, a horn spinning past a microphone, a car going by. As the delay changes, the pitch bends, heard at the retarded time.' },
   { id: 'gravity', title: 'Gravity', short: 'Gravity',
     blurb: 'Spacetime itself as the resonator: a black hole, struck by your bass, rings down in its quasinormal modes.' },
+  { id: 'quantum', title: 'Quantum fields', short: 'Quantum',
+    blurb: 'A quantum field theory as the resonator: a ring of a two-dimensional conformal field theory, whose states are fixed by symmetry alone, answering your bass at their energies or struck by it, and warming as you play.' },
 ];
 
 export const PEDALS = [
@@ -181,6 +183,16 @@ export const PEDALS = [
     id: 'doppler', section: 'motion', name: 'Doppler', version: '0.2.0', ready: true, plugin: { code: 'Dopp' }, enclosure: ['#1f4e5f', '#e9f3f5'],
     after: 'a car, a train, a jet going by',
     blurb: 'Your bass rides past you on a straight road, again and again, heard at its retarded time: the pitch falls as it goes, and past Mach 1 it arrives as a boom, half of it backwards.',
+  },
+  {
+    id: 'cft', section: 'quantum', name: 'Conformal Ring', version: '0.1.0', ready: true, plugin: { code: 'CFTr' }, enclosure: ['#1b1036', '#c9f2e4'],
+    after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
+    blurb: 'Your bass is a source for an operator on a ring of a conformal field theory: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
+  },
+  {
+    id: 'thermal', section: 'quantum', name: 'Thermal Ring', version: '0.1.0', ready: true, plugin: { code: 'THRr' }, enclosure: ['#2a0f0a', '#ffd6a0'],
+    after: 'a key of the 2d CFTs of Forte, struck by your bass',
+    blurb: 'Each note you play strikes a ring of a conformal field theory sized to it, as a key of Forte\'s 2D CFT keyboard: the pluck heats the ring, and you hear the warm ring\'s spectrum, plain when soft and a crowd of lines when hard.',
   },
 ];
 
