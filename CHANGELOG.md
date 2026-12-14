@@ -11,6 +11,18 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-14 — the Conformal Ring; the Thermal Ring
+
+### PhuzzBox 0.7.0
+- **Quantum fields:** a new section of pedals, for the Conformal Ring; the app and the plugins carry it.
+- **The Thermal Ring on the Pedalboard, in the app and as plugins**, in the Quantum fields section; the conformal field theories' model is now a library both rings share.
+
+### Conformal Ring 0.1.0
+- **A ring of a two-dimensional conformal field theory, driven by your bass:** the bass is a source for one of its operators, and two pickups hear the ring's answer by Kubo's formula, at the source and round the ring, so the lines whose states spin spread between your ears. The theories are Forte's: the boson on a circle and its orbifold, the three isolated c = 1 theories, the minimal models and two past c = 1. What the lines lose as they ring heats the ring by a few nanokelvin, and a warm ring sounds new lines; it cools into a bath.
+
+### Thermal Ring 0.1.0
+- **Forte's 2D CFT keyboard, played by your bass:** each note you play strikes a ring of a two-dimensional conformal field theory, sized so that its lightest state sounds at the note. The pluck leaves Strike × A² quanta in the ring, shared among its states at the temperature with that mean energy: a soft pluck sounds the plain note, a hard one a crowd of heavier lines. Held, the ring cools and the heavy lines leave first; a slide resizes it and keeps its temperature. The theories are the Conformal Ring's; up to three rings sound at once, and two pickups round the ring spread the spinning lines between your ears.
+
 ## 2026-11-07 — MIDI easy to turn on; no shims for old settings
 
 ### PhuzzBox 0.6.1
