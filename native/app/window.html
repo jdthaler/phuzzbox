@@ -2236,7 +2236,7 @@ const PEDALS = [
     blurb: 'Your bass rides past you on a straight road, again and again, heard at its retarded time: the pitch falls as it goes, and past Mach 1 it arrives as a boom, half of it backwards.',
   },
   {
-    id: '2dcft', section: 'quantum', name: 'Conformal Ring', version: '0.5.0', ready: true, plugin: { code: 'CFTr', ns: 'cft' }, enclosure: ['#1b1036', '#c9f2e4'],
+    id: '2dcft', section: 'quantum', name: 'Conformal Ring', version: '0.6.0', ready: true, plugin: { code: 'CFTr', ns: 'cft' }, enclosure: ['#1b1036', '#c9f2e4'],
     after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
     blurb: 'Your bass is a source for an operator on a ring of a conformal field theory, sized to each note you play: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
   },
@@ -4104,6 +4104,8 @@ const size = [
     hint: 'With Every frequency, how many of the bands\' rings ring at once: the loudest this many (by their loudest line, struck or still ringing), the rest muted, each fading out over 50 ms (neighbouring bands that hear one partial, sized within 6 % of each other, are one ring). 13 is every band; 1 is a single ring, the loudest, found without finding a note.' },
   { id: 'bfloor', label: 'Band floor', min: -60, max: 0, def: -60, unit: 'dB', decimals: 0, showIf: (P) => P.size === 'bands',
     hint: 'With Every frequency, how far under the loudest ring another may be and still ring, in decibels: quieter rings are muted, fading out over 50 ms. −60 dB is no floor.' },
+  { id: 'sharp', label: 'Sharpness', min: 2, max: 8, def: 4, step: 1, unit: 'poles', decimals: 0, showIf: (P) => P.size === 'bands',
+    hint: 'With Every frequency, how sharp the bands are: each a Butterworth filter of this many poles, half an octave wide, its skirts steeper with each pole. Sharper, a loud low note leaks less into the bands above it, so a quiet note far above it rings its own ring true (one 30 dB under an open E, two octaves up, rings within 1 dB with 4 poles and is lost in the E with 2); blunter, a band answers sooner (a low E reaches half its loudness in about 23 ms with 2 poles, 55 ms with 4, 120 ms with 8).' },
   { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: SIZED,
     hint: 'How loud the bass must be for the ring to follow it, in decibels of a volt (with Every frequency, how loud a band must be): quieter, as a note dies away, the ring keeps the size it had.' },
   { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1, showIf: (P) => P.size === 'fixed',

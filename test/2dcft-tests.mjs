@@ -509,6 +509,34 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
     check(dB(one[1], all[1]) < -60 && Math.abs(dB(one[0], all[0])) < 1, 'Rings: with 1, only the loudest ring rings; the quiet note\'s ring is muted, the loud one\'s rings on (within 1 dB)', `quiet ring ${dB(one[1], all[1]).toFixed(0)} dB, loud ${dB(one[0], all[0]).toFixed(1)} dB`);
     check(dB(f20[1], all[1]) < -60 && Math.abs(dB(f40[1], all[1])) < 0.5 && Math.abs(dB(f20[0], all[0])) < 1, 'Band floor: a ring 6 dB under the loudest is muted under a floor of −3 dB and rings with one of −12 dB', `${dB(f20[1], all[1]).toFixed(0)} dB and ${dB(f40[1], all[1]).toFixed(1)} dB`);
   }
+  // Sharpness: a band of N poles is Butterworth, |H|² = 1/(1 + (Δf/h f_b)^2N): a sine comes back at
+  // its power at every quarter octave from the low E up, at every sharpness, only if each band's
+  // strikes undo that gain (their sum, Σ w_j |H_j|, taken from the closed form). A quiet E two octaves
+  // over a loud open E (30 dB under it): with 2 poles the open E leaks into its band more than it
+  // and it is lost; with 4 it rings its own ring, within 1 dB. And the sharper the later a band
+  // answers: an open E's ring reaching half its loudness (in 24 ms windows)
+  {
+    let worst = 0, worstAt = '';
+    for (const sharp of [2, 4, 8])
+      for (let q = 0; q <= 16; q++) {
+        const f = 41.2 * 2 ** (q / 4), y = run(B({ sharp }), sine(f, fs, 1.5 * fs, 0.1)), dB = 10 * Math.log10(pw(y.L, 1, 1.5) / 0.005);
+        if (Math.abs(dB) > Math.abs(worst)) { worst = dB; worstAt = `${f.toFixed(1)} Hz, ${sharp} poles`; }
+      }
+    check(Math.abs(worst) < 0.5, 'Sharpness: a sine comes back at its power at every quarter octave from 41 Hz to 659 Hz, with 2, 4 and 8 poles (each band Butterworth, its gain undone), within 0.5 dB', `worst ${worst.toFixed(2)} dB at ${worstAt}`);
+    const pair = new Float32Array(2 * fs), lo = sine(41.2, fs, 2 * fs, 0.3), hi = sine(164.8, fs, 2 * fs, 0.3 * 10 ** (-30 / 20));
+    for (let i = 0; i < pair.length; i++) pair[i] = lo[i] + hi[i];
+    const fq = linesOf(W({ note: 164.8 }), 0, 4000, true).lines[0].f;
+    const quiet = (sharp) => 20 * Math.log10(absC(phasor(run(B({ sharp }), pair).L, fq, 1, 2)) / (0.3 * 10 ** (-30 / 20)));
+    const q2 = quiet(2), q4 = quiet(4);
+    check(q2 < -20 && Math.abs(q4) < 1, 'Sharpness: a quiet E two octaves over a loud open E (30 dB under it) is lost in the open E with 2 poles, and rings its own ring within 1 dB with 4', `${q2.toFixed(1)} dB and ${q4.toFixed(1)} dB`);
+    const half = (sharp) => {
+      const y = run(B({ sharp, decay: 0.5 }), sine(41.2, fs, fs, 0.1)).L, fin = Math.sqrt(pw(y, 0.7, 0.9));
+      for (let t = 0; t < 0.5; t += 0.001) if (Math.sqrt(pw(y, t, t + 0.024)) > 0.5 * fin) return 1000 * (t + 0.012);
+      return Infinity;
+    };
+    const t = [2, 4, 8].map(half), want = [23, 55, 120];
+    check(t.every((v, i) => rel(v, want[i]) < 0.15), 'Sharpness: an open E\'s ring reaches half its loudness in about 23, 55 and 120 ms with 2, 4 and 8 poles (within 15 %)', t.map((v) => `${v.toFixed(0)} ms`).join(', '));
+  }
 }
 
 // 9. the hints

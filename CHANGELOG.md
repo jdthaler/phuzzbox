@@ -11,6 +11,12 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-19 — sharper bands
+
+### Conformal Ring 0.6.0
+- **Sharpness:** with Every frequency, each band is now a Butterworth filter of 2 to 8 poles (4 by default), so a loud low note leaks less into the bands above it, and a quiet note far above it rings its own ring true. Sharper bands answer later: an open E reaches half its loudness in 23 ms with 2 poles, 55 ms with 4, 120 ms with 8.
+- **Every frequency rings cleaner:** a sine between two bands strikes their one ring, in one phase, as hard as it is loud (within 0.01 dB, against 1.1 dB before), and a band that only hears other rings' notes leaking into it strikes nothing. On the test bass's open E, 73 % of the sound is at its partials' rings, against 58 %.
+
 ## 2026-12-19 — fewer rings at once
 
 ### Conformal Ring 0.5.0
