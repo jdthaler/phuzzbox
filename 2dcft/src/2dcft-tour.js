@@ -48,7 +48,7 @@ Cold, the k = 1 line vanishes. With the Octave at −1 the ring is sized an octa
     play: [note('E1', { dur: 2, vel: 0.9 }), run('A1 D2 G2', { at: 2.5, step: 0.7, vel: 0.8 }), { at: 5, set: { angle: 0 } }, note('E1', { at: 5.2, dur: 2, vel: 0.9 })],
     text: `A vertex operator with momentum and winding 1 has Δ = 1.5 and spin 1. The right pickup sits 120° round the ring, and a state of spin s reaches it turned by s × 120°: the note's line lags by a third of a cycle there, and the lines at 1, 1.67, 2.33 … times the note spread between your ears.
 
-At 5 s the pickups come together at 0°, and the sound is mono. Drag the right pickup on **The ring**.`,
+At 5 s the pickups come together at the source, and the sound is mono. Drag either pickup on **The ring**: with both at the same angle, the two ears are mirror images.`,
   },
   {
     title: 'Critical magnets, and past c = 1',

@@ -60,27 +60,34 @@ const nK = (T) => `${T < 9.95 ? T.toFixed(2) : T.toFixed(1)} nK`;
 // The ring: the source and the pickups on it, its temperature, its turning and the flux through it.
 const ringView = {
   title: 'The ring',
-  caption: 'the ring of the theory, seen from above, with the note it is sized to at its centre (your bass\'s, when it follows it). Your bass is the source at the top: it pushes on the operator there, and the left pickup listens there too; the right pickup sits the Pickup angle round it (drag it). The ring glows with its temperature, blue when cold and orange when hot, and the trace below is its temperature over the last ten seconds, with the bath\'s as a dashed line. Each push of the source sends energy round the ring both ways at the speed of its waves, drawn here a turn a second (in a ring sounding at the open E it goes round 41 times a second). The arrows are the ring turning (Rotation), and a flux through it is drawn at the centre.',
+  caption: 'the ring of the theory, seen from above, with the note it is sized to at its centre (your bass\'s, when it follows it). Your bass is the source at the top: it pushes on the operator there. The right pickup sits its angle round one way and the left its angle round the other (at 0° the left listens at the source itself); drag either. The ring glows with its temperature, blue when cold and orange when hot, and the trace below is its temperature over the last ten seconds, with the bath\'s as a dashed line. Each push of the source sends energy round the ring both ways at the speed of its waves, drawn here a turn a second (in a ring sounding at the open E it goes round 41 times a second). The arrows are the ring turning (Rotation), and a flux through it is drawn at the centre.',
   perform: true,
   mount(holder, api) {
     const canvas = document.createElement('canvas');
     holder.append(canvas);
     once(api);
     const pulses = [];
-    let last = performance.now(), spin = 0, geom = null, drag = false;
+    let last = performance.now(), spin = 0, geom = null, drag = null;
+    // the right pickup round one way (clockwise, as drawn), the left the other
     const angleAt = (ev) => {
       const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left - geom.cx, y = ev.clientY - r.top - geom.cy;
       return Math.atan2(x, -y) * 180 / Math.PI;
     };
+    const at = (deg) => { const a = (deg * Math.PI) / 180; return [geom.cx + geom.R * Math.sin(a), geom.cy - geom.R * Math.cos(a)]; };
     canvas.addEventListener('pointerdown', (ev) => {
       if (!geom) return;
-      const a = (api.P.angle * Math.PI) / 180, px = geom.cx + geom.R * Math.sin(a), py = geom.cy - geom.R * Math.cos(a);
-      const r = canvas.getBoundingClientRect();
-      if (Math.hypot(ev.clientX - r.left - px, ev.clientY - r.top - py) > 18) return;
-      drag = true; canvas.setPointerCapture(ev.pointerId);
+      const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      const near = (deg) => { const [px, py] = at(deg); return Math.hypot(x - px, y - py); };
+      const dR = near(api.P.angle), dL = near(-api.P.langle);
+      if (Math.min(dR, dL) > 18) return;
+      drag = dR <= dL ? 'angle' : 'langle'; canvas.setPointerCapture(ev.pointerId);
     });
-    canvas.addEventListener('pointermove', (ev) => { if (drag) api.page.setAll({ angle: Math.round(Math.max(0, Math.min(180, angleAt(ev)))) }); });
-    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('pointermove', (ev) => {
+      if (!drag) return;
+      const a = angleAt(ev) * (drag === 'angle' ? 1 : -1);
+      api.page.setAll({ [drag]: Math.round(Math.max(0, Math.min(180, a))) });
+    });
+    canvas.addEventListener('pointerup', () => { drag = null; });
     animate(canvas, () => {
       const { g, w, h } = fit(canvas);
       g.clearRect(0, 0, w, h);
@@ -128,14 +135,17 @@ const ringView = {
       g.fillStyle = css('--ink'); g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
       g.fillText(`${noteOf(fRing).name} · ${fRing.toFixed(1)} Hz`, cx, cy - (theoryId(P) === 'circle' && P.flux > 0.004 ? 22 : 0) + 4);
       if (P.size === 'track') { g.fillStyle = css('--ink-2'); g.font = '11px system-ui, sans-serif'; g.fillText(live.heard > 0 ? 'sized to your bass' : 'waiting for a note', cx, cy - (theoryId(P) === 'circle' && P.flux > 0.004 ? 22 : 0) + 20); }
-      // the source with the left pickup, and the right pickup
-      const a = (P.angle * Math.PI) / 180;
+      // the source, and the pickups: the right round one way, the left the other
       g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center';
+      const onSource = P.langle === 0 && P.angle === 0 ? 'source · L R' : P.langle === 0 ? 'source · L' : P.angle === 0 ? 'source · R' : 'source';
       g.fillStyle = css('--good'); g.beginPath(); g.arc(cx, cy - R, 7, 0, 2 * Math.PI); g.fill();
-      g.fillText('source · L', cx, cy - R - 12);
-      const px = cx + R * Math.sin(a), py = cy - R * Math.cos(a);
-      g.fillStyle = css('--accent'); g.beginPath(); g.arc(px, py, 6, 0, 2 * Math.PI); g.fill();
-      g.fillText('R', px + 16 * Math.sin(a), py - 16 * Math.cos(a) + 4);
+      g.fillText(onSource, cx, cy - R - 12);
+      for (const [deg, name, colour] of [[P.angle, 'R', '--accent'], [-P.langle, 'L', '--good']]) {
+        if (deg === 0) continue;
+        const a = (deg * Math.PI) / 180, px = cx + R * Math.sin(a), py = cy - R * Math.cos(a);
+        g.fillStyle = css(colour); g.beginPath(); g.arc(px, py, 6, 0, 2 * Math.PI); g.fill();
+        g.fillText(name, px + 16 * Math.sin(a), py - 16 * Math.cos(a) + 4);
+      }
       // the temperature over the last ten seconds
       const box = { l: 8, r: w - 8, t: h - strip + 6, b: h - 6 }, tr = live.trace, top = Math.max(1, P.bath * 1.2, ...tr) * 1.1;
       const Y = (v) => box.b - ((box.b - box.t) * v) / top;

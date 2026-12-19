@@ -11,6 +11,7 @@ import { defaults } from '../shared/params.js';
 import { peak, sine } from '../tools/audio-util.mjs';
 import { riff } from '../tools/loudness.mjs';
 import { KNOWN, MINIMALS } from '../2dcft/src/2dcft-theories.js';
+import { PRESETS } from '../2dcft/src/2dcft-params.js';
 import { circle, cardy, primaryLines, energyCommutator, fluxLines } from './2dcft-circuit.mjs';
 
 const { PEDAL, Effect } = await loadPedal('2dcft');
@@ -39,7 +40,7 @@ function linesOf(P, beta = 0, fmax = 21600, prune = false) {
 }
 function betaOf(P, Q) { const v = Effect.native(P), s = scratch(x), a = s.f64(N + 1); a.set(v); a[N] = Q; x.cft_beta(s.at); const o = s.f64(3); return { beta: o[0], T: o[1], Q: o[2] }; }
 function meanOf(P, beta) { const v = Effect.native(P), s = scratch(x), a = s.f64(N + 1); a.set(v); a[N] = beta; x.cft_mean(s.at); const o = s.f64(5); return { Q: o[0], Z: o[1], h: o[2], hb: o[3], T: o[4] }; }
-function state(e) { const s = scratch(x); s.f64(1)[0] = x.px_effect(e.h); x.cft_state(s.at); const o = s.f64(12); return { Q: o[0], Qbath: o[1], beta: o[2], T: o[3], power: o[4], work: o[5], gain: o[6], lines: o[7], f: o[9], heard: o[10], env: o[11] }; }
+function state(e) { const s = scratch(x); s.f64(1)[0] = x.px_effect(e.h); x.cft_state(s.at); const o = s.f64(13); return { Q: o[0], Qbath: o[1], beta: o[2], T: o[3], power: o[4], work: o[5], gain: o[6], lines: o[7], f: o[9], heard: o[10], env: o[11], gainR: o[12] }; }
 const kappa = (f, tau) => Math.exp(-((2 * Math.PI * f * tau) ** 2));
 const absC = ([r, i]) => Math.hypot(r, i);
 
@@ -166,9 +167,37 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   const S = wet({ probe: 'primary', pm: 1, pn: 1, angle: 120, coupling: 0.001, contact: 2e-5 }), LS = linesOf(S), l0 = LS.lines[0];
   const want = Math.atan2(l0.cR[1], l0.cR[0]) - Math.atan2(l0.cL[1], l0.cL[0]), wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
   check(Math.abs(wrap(want + (2 * Math.PI) / 3)) < 1e-9 && rel(absC(l0.cR), absC(l0.cL)) < 1e-9, 'Pickup angle: a line of spin s reaches the right pickup turned by sθ: the vertex operator (spin mn = 1) at 120° lags it a third of a cycle, at the line\'s own strength', `${(want * 180 / Math.PI).toFixed(1)}°`);
+  // the left pickup off the source, the other way round: a state of spin s turned by e^(−isθ), so with
+  // the two at the same angle each line reaches the left as the conjugate of the right (mirror images,
+  // as loud), and swapping the angles conjugates each ear's weights
+  {
+    const at = (r, l) => linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: r, langle: l })).lines;
+    const mir = at(50, 50), one = at(70, 0), two = at(0, 70);
+    const err = Math.max(...mir.map((l) => Math.hypot(l.cL[0] - l.cR[0], l.cL[1] + l.cR[1]) / absC(l.cR)),
+      ...one.map((l, i) => Math.hypot(l.cR[0] - two[i].cL[0], l.cR[1] + two[i].cL[1]) / (absC(l.cR) + 1e-12)));
+    check(err < 1e-9 && mir.length > 10, 'Left pickup: the other way round the ring, each line turned by its spins the other way; at equal angles the two pickups are mirror images, every line as loud in both ears', `${mir.length} lines`);
+    const src = linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: 0, langle: 0 })).lines;
+    check(src.every((l) => l.cL[0] === l.cR[0] && l.cL[1] === l.cR[1] && l.cL[1] === 0), 'both pickups at 0°: one pickup, at the source');
+  }
   const ys = run(S, cosAt(l0.f, 8, 0.1)), LP = linesOf(S, ys.st.beta, 21600, true).lines;
   let worst = 0;
+  for (const [y, side, gain] of [[ys.L, 'cL', ys.st.gain], [ys.R, 'cR', ys.st.gainR]]) {
+    const got = phasor(y, l0.f, 6, 8), want3 = answer(LP, l0.f, gain, side).map((v) => 0.1 * v);
+    worst = Math.max(worst, Math.hypot(got[0] - want3[0], got[1] - want3[1]) / absC(want3));
+  }
   check(worst < 0.02, 'the engine against Kubo: each pickup\'s answer to a sine is its lines\' sum, the far ones too', `worst ${(100 * worst).toFixed(2)} %`);
+  // the right pickup, round the ring, hears the far lines turned by their spins, so far less of the
+  // contact term than the left at the source: its gain makes it as loud as the left to a bass. Each
+  // preset on the riff, both ears within 6 dB (unlevelled, the spinning vertex operator's right was 38 dB down)
+  {
+    const bassRiff = await riff(), rms = (a) => Math.sqrt(a.reduce((t, v) => t + v * v, 0) / a.length);
+    let worstLR = 0, at = '';
+    for (const [name, values] of Object.entries(PRESETS)) {
+      const y = run({ ...defaults(PEDAL.groups), ...values, dry: 0, mix: 1 }, bassRiff), d = Math.abs(20 * Math.log10(rms(y.R) / rms(y.L)));
+      if (d > worstLR) { worstLR = d; at = name; }
+    }
+    check(worstLR < 6, 'Pickup angle: each pickup is levelled for a bass, so the right is as loud as the left (every preset on the riff, within 6 dB)', `worst ${worstLR.toFixed(1)} dB (${at})`);
+  }
   const mono = run(wet({ angle: 0 }), cosAt(41.2, 1, 0.1));
   check(mono.L.every((v, i) => v === mono.R[i]), 'at 0° the two pickups are one: mono');
   // the ringing: after the sine stops, the note's line falls 60 dB in Ring time, a line k times higher k times faster

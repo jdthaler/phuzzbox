@@ -107,6 +107,7 @@ Ring ringOf(const double *P) {
   r.dNote = model::probeNote(r.p, r.t, r.R, r.q);
   r.rotation = std::clamp(P[rotation], -0.99, 0.99);
   r.theta = P[angle] * PI / 180;
+  r.thetaL = P[langle] * PI / 180;
   r.tau = P[contact];
   r.t60 = std::max(0.01, P[decay]);
   r.hOverK = H_OVER_K_NK * r.fNote / r.dNote;
@@ -114,14 +115,24 @@ Ring ringOf(const double *P) {
 }
 
 int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, model::ProbeWork &work, bool prune) {
-  static thread_local model::ProbeLine raw[Engine::RAW]; // (fixed arrays: no allocation)
+  static thread_local model::ProbeLine raw[Engine::RAW], rawL[Engine::RAW]; // (fixed arrays: no allocation)
   static thread_local Line out[Engine::RAW];
   max = std::min(max, Engine::RAW);
   const double toHz = r.fNote / r.dNote, reach = std::pow(2 * PI * toHz * r.tau, 2);
   const int n = model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.theta, r.dNote * fmax / r.fNote, raw, Engine::RAW, work, nullptr, r.q, reach, r.flux);
-  int k = 0;
+  // the left pickup off the source: the lines again at its angle (the same lines, in the same order,
+  // turned otherwise). The other way round a state of spin s is turned by e^(−isθ), and the weights
+  // are real, so the left hears the conjugate of what a pickup θ_L this way would
+  const bool off = r.thetaL != 0;
+  const int nL = off ? model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.thetaL, r.dNote * fmax / r.fNote, rawL, Engine::RAW, work, nullptr, r.q, reach, r.flux) : 0;
+  int k = 0, j = 0;
   for (int i = 0; i < n; i++) {
     const model::ProbeLine &pl = raw[i];
+    const model::ProbeLine *ql = nullptr;
+    if (off) { // (by its name: in step with raw, but found again if not)
+      if (j < nL && rawL[j].key == pl.key) ql = &rawL[j++];
+      else for (int m = 0; m < nL; m++) if (rawL[m].key == pl.key) { ql = &rawL[m]; j = m + 1; break; }
+    }
     const double f = toHz * pl.w;
     if (!(f >= 1 && f < fmax)) continue;
     const double kappa = std::exp(-std::pow(2 * PI * f * r.tau, 2));
@@ -129,7 +140,9 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
     Line &L = out[k++];
     L.key = pl.key; L.f = f; L.w = pl.w; L.pa = pl.pa; L.pe = pl.pe;
     L.d = kappa * (pl.pa - pl.pe);
-    L.cL = L.d;                          // at the source: 2d sin ωt
+    L.cL = !off ? std::complex<double>(L.d) // at the source: 2d sin ωt
+         : ql ? kappa * (std::complex<double>(ql->xar, ql->xai) - std::complex<double>(ql->xer, -ql->xei)) // conj(conj(xa) − xe) at θ_L
+              : std::complex<double>(0);
     L.cR = kappa * (std::conj(xa) - xe); // θ round the ring: Σ_s Pa_s sin(ωt − sθ) − Σ_s Pe_s sin(ωt + sθ)
     L.gamma = std::max(pl.w / r.dNote, 0.5) * LN1000 / r.t60;
   }
@@ -267,12 +280,19 @@ void Engine::relines() {
   beta = ringBeta(ring, std::min(Q, Q_MAX) * ring.dNote, beta);
   lineBeta = beta; Qlines = Q; sinceLines = 0;
   nLines = ringLines(ring, beta, 0.45 * fs, lines, maxLines, pw);
-  // the pickups' gain, so that the ring's loudest answer to a sine in a bass's range (30 Hz to 1 kHz)
-  // comes back at the sine's own level, whatever the ring's temperature: the answer at ω, at each line
-  // below 1 kHz (where it peaks) and between them, is H(ω) = Σ (c/(γ − i(ωₗ − ω)) − c̄/(γ + i(ωₗ + ω)))/i
-  // over every line, the ones far off as well (their sum is the ring's stiffness, its contact term)
-  double peak = 0;
-  const auto answer = [&](double om) {
+  // the left pickup's gain, so that the ring's loudest answer there to a sine in a bass's range (30 Hz
+  // to 1 kHz) comes back at the sine's own level, whatever the ring's temperature: the answer at ω, at
+  // each line below 1 kHz (where it peaks) and between them, is H(ω) = Σ (c/(γ − i(ωₗ − ω)) − c̄/(γ + i(ωₗ + ω)))/i
+  // over every line, the ones far off as well (their sum is the ring's stiffness, its contact term).
+  // The left pickup, at the source, hears that contact term whole; round the ring the far lines arrive
+  // turned by their spins and mostly cancel, so the right pickup can hear 40 dB less of a bass. Its gain
+  // makes it as loud as the left to a bass: the same power, ∫ |H|² over a bass's spectrum (falling as
+  // 1/f² above 200 Hz), from the answer between the lines (on a sixth-of-an-octave grid) and each
+  // line's own peak (π |c|²/γ)
+  double powL = 0, powR = 0;
+  const auto bass = [](double f) { const double u = 1 + (f / 200) * (f / 200); return 1 / (u * u); };
+  double peakL = 0;
+  const auto answer = [&](double om, double dw) {
     std::complex<double> hL = 0, hR = 0;
     for (int i = 0; i < nLines; i++) {
       const Line &l = lines[i];
@@ -282,13 +302,24 @@ void Engine::relines() {
       hL += l.cL * a - std::conj(l.cL) * b;
       hR += l.cR * a - std::conj(l.cR) * b;
     }
-    peak = std::max(peak, std::max(std::abs(hL), std::abs(hR)));
+    if (dw == 0) peakL = std::max(peakL, std::abs(hL));
+    else { const double w = bass(om / (2 * PI)) * dw; powL += w * std::norm(hL); powR += w * std::norm(hR); }
   };
-  for (int i = 0; i < nLines && lines[i].f < 1000; i++) answer(2 * PI * lines[i].f);
-  for (int k = 0; k < 9; k++) answer(2 * PI * 30 * std::pow(1000.0 / 30, k / 8.0));
-  gainTarget = peak > 0 ? 1 / peak : 0;
-  if (fresh) { gain = gainTarget; fresh = false; }
-  gainStep = (gainTarget - gain) / CHUNK; gainLeft = CHUNK; // (with the lines' weights, over the same chunk)
+  for (int i = 0; i < nLines && lines[i].f < 1000; i++) answer(2 * PI * lines[i].f, 0);
+  for (int k = 0; k < 9; k++) answer(2 * PI * 30 * std::pow(1000.0 / 30, k / 8.0), 0);
+  constexpr int GRID = 31; // (30 Hz to 1 kHz in sixths of an octave)
+  for (int k = 0; k < GRID; k++) { const double om = 2 * PI * 30 * std::pow(1000.0 / 30, (k + 0.5) / GRID); answer(om, om * std::log(1000.0 / 30) / GRID); }
+  for (int i = 0; i < nLines && lines[i].f < 1000; i++) {
+    const Line &l = lines[i];
+    const double w = bass(l.f) * PI / l.gamma;
+    powL += w * std::norm(l.cL); powR += w * std::norm(l.cR);
+  }
+  gainTarget = peakL > 0 ? 1 / peakL : 0;
+  // (a right pickup on a node of every line a bass reaches hears next to nothing: it is lifted at most
+  // 40 dB above the left, so the far lines' rounding errors are never brought up to be heard)
+  gainTargetR = gainTarget * std::min(100.0, powR > 0 ? std::sqrt(powL / powR) : 100.0);
+  if (fresh) { gain = gainTarget; gainR = gainTargetR; fresh = false; }
+  gainStep = (gainTarget - gain) / CHUNK; gainStepR = (gainTargetR - gainR) / CHUNK; gainLeft = CHUNK; // (with the lines' weights, over the same chunk)
 
   // a slot of the line's name first, else one at its frequency (the model names a line one way cold and
   // another warm), else a free one
@@ -378,10 +409,9 @@ void Engine::process(const float *in, float *L, float *R, int n) {
         while (nSlots > 0 && !b.used[nSlots - 1]) nSlots--;
       }
       heat += h;
-      if (gainLeft > 0) { gain += gainStep; if (--gainLeft == 0) gain = gainTarget; }
-      const double g2 = 2 * gain;
-      L[k] = static_cast<float>(lv * (dryMix * x + wetMix * g2 * oL));
-      R[k] = static_cast<float>(lv * (dryMix * x + wetMix * g2 * oR));
+      if (gainLeft > 0) { gain += gainStep; gainR += gainStepR; if (--gainLeft == 0) { gain = gainTarget; gainR = gainTargetR; } }
+      L[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gain * oL));
+      R[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gainR * oR));
     }
     // the work the bass did on the ring this chunk, then the bath's share
     const double dQ = heatScale * heat;
@@ -411,8 +441,8 @@ void Engine::process(const float *in, float *L, float *R, int n) {
       int na = 0;
       for (int s = 0; s < nSlots; s++) {
         if (!b.used[s] || b.leaving[s]) continue;
-        const float c = 0.5f * (std::hypot(b.cLr[s], b.cLi[s]) + std::hypot(b.cRr[s], b.cRi[s]));
-        amps[na++] = {static_cast<float>(2 * gain) * c * std::hypot(b.zr[s], b.zi[s]), b.w[s] / static_cast<float>(2 * PI)};
+        const float c = 0.5f * (static_cast<float>(gain) * std::hypot(b.cLr[s], b.cLi[s]) + static_cast<float>(gainR) * std::hypot(b.cRr[s], b.cRi[s]));
+        amps[na++] = {2 * c * std::hypot(b.zr[s], b.zi[s]), b.w[s] / static_cast<float>(2 * PI)};
       }
       const int top = std::min(na, 45);
       std::partial_sort(amps, amps + top, amps + na, [](const Amp &x, const Amp &y) { return x.a > y.a; });

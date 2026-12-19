@@ -45,11 +45,11 @@ PHUZZ_EXPORT void cft_mean(double *io) {
 }
 // in: a running engine (px_effect's pointer). out: the ring's energy (quanta), the bath's, β, the
 // temperature (nK), the power the bass gives it (quanta/s), the work it has done in all (quanta), the
-// pickups' gain, the lines playing, the β they were computed at; the note the ring is sized to (Hz), the
-// note the tracker last heard (Hz, 0: none) and the bass's envelope (V)
+// left pickup's gain, the lines playing, the β they were computed at; the note the ring is sized to (Hz), the
+// note the tracker last heard (Hz, 0: none), the bass's envelope (V) and the right pickup's gain
 PHUZZ_EXPORT void cft_state(double *io) {
   const auto *e = static_cast<const cft::Engine *>(reinterpret_cast<const phuzzbox::Effect *>(static_cast<uintptr_t>(io[0])));
   io[0] = e->Q; io[1] = e->Qbath; io[2] = e->beta; io[3] = e->temperature(); io[4] = e->power; io[5] = e->work; io[6] = e->gain; io[7] = e->nLines; io[8] = e->lineBeta;
-  io[9] = e->ring.fNote; io[10] = e->heard(); io[11] = e->tracker.env();
+  io[9] = e->ring.fNote; io[10] = e->heard(); io[11] = e->tracker.env(); io[12] = e->gainR;
 }
 }
