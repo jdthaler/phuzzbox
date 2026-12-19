@@ -11,6 +11,14 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-19 — Ring note shown only for a fixed ring; a preset sets every knob
+
+### PhuzzBox 0.8.1
+- **Presets set every knob.** Picking a preset used to change only the knobs it names and leave the rest as they were, so the same preset sounded different depending on what came before. Now every other knob goes to its default (but those a pedal keeps, such as its Level where the preset sets none), on the pedal pages, the Pedalboard, the app and the plugins.
+
+### Conformal Ring 0.4.1
+- **Ring note** is shown only with Ring size on Fixed: following your bass, or with Every frequency, the bass sizes the ring, and the Ring note is only where it starts before the first note.
+
 ## 2026-12-19 — the pickups read descendants; an operator at each pickup, delays and feedback; a ring for every frequency
 
 ### Conformal Ring 0.4.0
