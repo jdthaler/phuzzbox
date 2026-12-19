@@ -1,18 +1,20 @@
 // registry.js — every pedal: the landing page, the menus and the tests read this list.
 //   id: the folder; name; version (semver, bumped only at a release: CLAUDE.md);
 //   ready: playable; blurb: one line for the landing page; after: what it is modelled on;
-//   plugin: { code, name? } the AU subtype (four characters, unique), and the plugins' file and AU
+//   plugin: { code, name?, ns? } the AU subtype (four characters, unique), the plugins' file and AU
 //   name where the pedal's name won't do for one (pluginName: an apostrophe breaks clap-wrapper's
-//   build commands);
+//   build commands), and the C++ namespace where the id is not an identifier (nativeNamespace);
 //   enclosure: [its colour, the ink printed on it], as its page's style.css has them;
 //   section: the physics it is made of (SECTIONS), which groups it on the landing page and in the
 //   menu, in the order PEDALS lists them
 
-export const PHUZZBOX_VERSION = '0.7.0';
+export const PHUZZBOX_VERSION = '0.8.0';
 // the site's credits link to the source; the only link to GitHub on the site (Jesse, 2026-11-01):
 // everything a reader needs is on the site itself, in How it works
 // the name of a pedal's plugin files and its AU: letters, digits, spaces, dots and hyphens only
 export const pluginName = (p) => p.plugin?.name ?? p.name;
+// its C++ namespace: the slug, unless that is not an identifier (2dcft), when the registry names one
+export const nativeNamespace = (p) => p.plugin?.ns ?? p.id;
 export const SOURCE = 'https://github.com/jdthaler/phuzzbox';
 
 // the pedals by the physics they are made of: the landing page's sections and the menu's, in this order
@@ -185,14 +187,9 @@ export const PEDALS = [
     blurb: 'Your bass rides past you on a straight road, again and again, heard at its retarded time: the pitch falls as it goes, and past Mach 1 it arrives as a boom, half of it backwards.',
   },
   {
-    id: 'cft', section: 'quantum', name: 'Conformal Ring', version: '0.1.0', ready: true, plugin: { code: 'CFTr' }, enclosure: ['#1b1036', '#c9f2e4'],
+    id: '2dcft', section: 'quantum', name: 'Conformal Ring', version: '0.2.0', ready: true, plugin: { code: 'CFTr', ns: 'cft' }, enclosure: ['#1b1036', '#c9f2e4'],
     after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
-    blurb: 'Your bass is a source for an operator on a ring of a conformal field theory: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
-  },
-  {
-    id: 'thermal', section: 'quantum', name: 'Thermal Ring', version: '0.1.0', ready: true, plugin: { code: 'THRr' }, enclosure: ['#2a0f0a', '#ffd6a0'],
-    after: 'a key of the 2d CFTs of Forte, struck by your bass',
-    blurb: 'Each note you play strikes a ring of a conformal field theory sized to it, as a key of Forte\'s 2D CFT keyboard: the pluck heats the ring, and you hear the warm ring\'s spectrum, plain when soft and a crowd of lines when hard.',
+    blurb: 'Your bass is a source for an operator on a ring of a conformal field theory, sized to each note you play: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
   },
 ];
 
