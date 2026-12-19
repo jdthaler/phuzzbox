@@ -146,6 +146,14 @@ rings; a slide from A to E slides the ring with it; after the bass stops the not
 60 dB in the Ring time (3.495 per second at 2 s, against 3.454). It costs 8.4 % of a core on the
 riff, warm (WebAssembly).
 
+So many rings at once can be a cacophony, and two controls thin them. **Rings** lets only the N
+loudest ring (each ring by its loudest line, struck or still ringing; neighbouring bands that hear
+one partial, sized within 6 % of each other, are one ring), and **Band floor** only those within so
+many decibels of the loudest; the rest are muted, each fading by e in 50 ms. At Rings 1 it is a
+single ring again, the loudest, found without finding a note. The tests play a loud open E with a
+700 Hz sine 6 dB under it: at Rings 1 the quieter ring is 66 dB down and the loud one rings on within
+0.5 dB; a Band floor of −3 dB mutes it (69 dB down), one of −12 dB leaves it be.
+
 ## The source and Kubo's answer
 
 The bass couples to an operator O at one point of the ring, at the top in **The ring**:
@@ -373,7 +381,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Radius**: 1–8, on the circle and the orbifold; on the expression pedal. **Rational lock**:
   0–128 primaries, 0 off. **Flux**: 0–1 Φ₀, on the circle.
 * **Ring size**: Follows your bass, Fixed, or Every frequency. **Octave**: −2 to +2. **Glide**: 1–500 ms.
-  **Gate**: −80 to −20 dBV (with Every frequency, how loud a band must be to strike its ring). **Ring note**: 20–400 Hz, the ring's size when fixed.
+  **Gate**: −80 to −20 dBV (with Every frequency, how loud a band must be to strike its ring).
+  **Rings**: 1–13 and **Band floor**: −60 to 0 dB, with Every frequency, which rings ring. **Ring note**: 20–400 Hz, the ring's size when fixed.
 * **Operator**, **Momentum**, **Winding**, **Primary**: what the bass drives.
 * **Contact time**: 0.02–2 ms; shorter is brighter.
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
@@ -446,7 +455,10 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Rings struck, not driven.** With Every frequency each line is struck by its band at its own
   frequency, which a linear ring could not do (it answers f only at f); the rings share the hottest
   one's lines, and each band's frequency is one number, so two partials in one band (the 4th and
-  5th of a low note) make its ring warble between them.
+  5th of a low note) make its ring warble between them. A band's filter is two poles, so a loud low
+note reaches the bands far above it in their skirts (−22 dB two and a half octaves up) and sways
+their readings of a quieter note there: its ring warbles too, unless it is within a few dB of the
+loud one or Rings and Band floor mute it.
 
 ## Files
 
