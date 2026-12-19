@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { check, done } from './harness.mjs';
-import { PEDALS } from '../shared/registry.js';
+import { PEDALS, nativeNamespace } from '../shared/registry.js';
 import { loadPedal } from '../tools/engine.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -20,8 +20,8 @@ check(bundled, 'the app\'s window (native/app/window.html) is bundled from the m
 // imports each one's descriptor (native/app/app.js)
 const pedalsCpp = readFileSync(`${root}native/app/pedals.cpp`, 'utf8'), appJs = readFileSync(`${root}native/app/app.js`, 'utf8');
 const listed = [...pedalsCpp.matchAll(/&(\w+)::pedalInfo\(\)/g)].map((m) => m[1]);
-const ready = PEDALS.filter((q) => q.ready).map((q) => q.id);
-check(JSON.stringify(listed) === JSON.stringify(ready), `the app's program lists the ready pedals in the site's order (${listed.join(', ')})`);
+const ready = PEDALS.filter((q) => q.ready).map((q) => q.id), namespaces = PEDALS.filter((q) => q.ready).map(nativeNamespace);
+check(JSON.stringify(listed) === JSON.stringify(namespaces), `the app's program lists the ready pedals in the site's order (${listed.join(', ')})`);
 check(ready.every((id) => appJs.includes(`from '../../${id}/src/${id}-pedal.js'`)), 'the app\'s window imports every ready pedal\'s descriptor');
 
 for (const p of PEDALS.filter((q) => q.ready)) {

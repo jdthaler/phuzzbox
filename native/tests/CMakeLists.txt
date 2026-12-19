@@ -5,7 +5,7 @@ add_test(NAME native COMMAND phuzz_native_tests)
 if (EMSCRIPTEN) # the repository's package.json makes .js an ES module; Emscripten's runner is CommonJS
   set_target_properties(phuzz_native_tests PROPERTIES SUFFIX ".cjs")
   # a stack overflow aborts instead of silently overwriting the data below the stack; the memory
-  # grows, as the pedals' own WebAssembly does (the Thermal Ring lists every theory's lines, 22 MB)
+  # grows, as the pedals' own WebAssembly does
   target_link_options(phuzz_native_tests PRIVATE -sSTACK_OVERFLOW_CHECK=2 -sALLOW_MEMORY_GROWTH=1)
 endif()
 
