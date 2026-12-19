@@ -131,12 +131,17 @@ double partition(Theory t, double R, double tau1, double tau2, double flux = 0);
 // under the ground state (Δ − Δ₀ − Ωs < 0) and their weights grow without bound as Ω → 1: ground is the least
 // Δ − Δ₀ − Ωs (≤ 0; 0 but there), and Z is taken from it, Σ e^(−β(Δ − Δ₀ − Ωs − ground)).
 struct Ensemble { double Z, mean, slope, h = 0, hb = 0, lh = 0, lhb = 0, lhhb = 0, ground = 0; };
+// A circle's zero modes, for the currents ∂X (its modes a_k, a_0 = p_L) and ∂̄X (ā_k, ā_0 = p_R): their
+// means, and p_L p_R's, over the lattice at β (≤ 0: cold, the ground state), with the mean weights ⟨h⟩
+// and ⟨h̄⟩ (oscillators too). Zero on every theory but the circle.
+struct ZeroModes { double h = 0, hb = 0, pl = 0, pr = 0, plpr = 0; };
 // The fastest a ring turns, in v: Rotation's 100 %, a hair short of v, where β would be infinite and the
 // lattice's sums would never end (its right movers' share of the energy by then negligible). Every function
 // here that takes a rim speed holds it within ±OMEGA_MAX.
 constexpr double OMEGA_MAX = 0.9999;
 inline double turnable(double omega) { return std::clamp(omega, -OMEGA_MAX, OMEGA_MAX); }
 Ensemble ensemble(Theory t, double R, double beta, double omega = 0, double flux = 0);
+ZeroModes zeroModes(Theory t, double R, double beta, double omega = 0, double flux = 0);
 // The β whose mean dimension is `mean` (> 0) at rotation omega, by Newton's method in ln β from
 // `guess` (0: none), at most `iterations` steps (the engine takes a few a chunk, from the last
 // chunk's). The ensemble at that β in *at, when given.

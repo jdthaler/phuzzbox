@@ -295,7 +295,7 @@ Chiral chiral(double b) {
 // a state with spin can lie under the twisted ground state, (m + a)/r near nr: its A((m + a)² − a²) + B n² − Ω(m + a)n
 // is below 0, and its weight e^(β·…) grows without bound as β does (Ω → 1). So the weights are taken from the least
 // of these, e0 (≤ 0; 0 without a flux, the vacuum's), every one at most 1: Z the sum's e^(βe0) times.
-struct Lattice { double s, h, hb, hh, hhb, hbhb, e0; };
+struct Lattice { double s, h, hb, hh, hhb, hbhb, e0, pl = 0, pr = 0, plpr = 0; };
 Lattice turning(double r, double beta, double omega, double a = 0) {
   const double A = 1 / (2 * r * r), B = r * r / 2;
   // each row (one m) peaks at n* = Ωm/2B, at e^(−βAm²(1 − Ω²)), and falls as e^(−βB(n − n*)²) on
@@ -316,6 +316,7 @@ Lattice turning(double r, double beta, double omega, double a = 0) {
   auto add = [&](double x, int n, double w) {
     const double pl = x / r + n * r, pr = x / r - n * r, h = pl * pl / 4, hb = pr * pr / 4;
     L.s += w; L.h += w * h; L.hb += w * hb; L.hh += w * h * h; L.hhb += w * h * hb; L.hbhb += w * hb * hb;
+    L.pl += w * pl; L.pr += w * pr; L.plpr += w * pl * pr;
   };
   for (int m = m0; m <= M; m++) {
     const double x = m + a;
@@ -398,6 +399,20 @@ Ensemble ensemble(Theory t, double R, double beta, double omega, double flux) {
   // −∂⟨Δ⟩/∂β = Cov(Δ, (1 − Ω)h + (1 + Ω)h̄)
   return {L.s / (cl.prod * cr.prod), cl.mean + cr.mean + h + hb, (1 - omega) * (vh + cov) + (1 + omega) * (cov + vhb),
           cl.mean + h, cr.mean + hb, h, hb, L.hhb / L.s};
+}
+
+ZeroModes zeroModes(Theory t, double R, double beta, double omega, double flux) {
+  if (t != CIRCLE) return {};
+  omega = turnable(omega);
+  // cold, the ground state (both of them, alike, where a flux of half a quantum makes two): the lattice
+  // at a β where every excited state's weight is under e^(−1000)
+  const double b = beta > 0 ? beta : 1e3 / std::min(1 / (2 * dual(R) * dual(R)), dual(R) * dual(R) / 2) / (1 - std::abs(omega));
+  const double r = dual(R);
+  const Lattice L = turning(r, b, omega, fluxOf(flux));
+  // (p_L, p_R in their own units, (m/r + nr)/√2, (m/r − nr)/√2: h = p_L²/2, h̄ = p_R²/2)
+  const double hl = L.h / L.s, hr = L.hb / L.s;
+  return {(beta > 0 ? chiral(b * (1 - omega)).mean : 0) + hl, (beta > 0 ? chiral(b * (1 + omega)).mean : 0) + hr,
+          L.pl / L.s / std::sqrt(2.0), L.pr / L.s / std::sqrt(2.0), L.plpr / L.s / 2};
 }
 
 double solveBeta(Theory t, double R, double mean, double omega, double guess, int iterations, Ensemble *at, double flux) {

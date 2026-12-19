@@ -193,8 +193,9 @@ The Operator is the O the bass drives:
 ## The pickups: spin
 
 At its default the left pickup is at the source and hears χ(t, 0), whose lines are all in phase:
-2d sin ωt for a line of weight d. The right pickup sits its angle θ round the ring. A transition into a state
-of spin s = h − h̄ reaches it as e^(isθ), so each line arrives turned by its states' spins: a
+2d sin ωt for a line of weight d. The right pickup sits its angle θ round the ring. A transition that
+changes the ring's spin s = h − h̄ by s reaches it as e^(isθ), the ring's taking the line and its
+giving it back (the commutator's two terms) turned alike, so each line arrives turned by its states' spins: a
 vertex operator of spin 1 at 120° lags its note by a third of a cycle at the right. Scalars (the
 lightest operator's family on the circle) arrive at ±1, in or out of phase; spinning states spread
 between the ears. A line whose states come in pairs of spin ±s reaches the right as cos sθ: at the
@@ -221,6 +222,71 @@ density) is mostly that. Round the ring those far lines arrive turned by their s
 the right hears the ring itself, its lines ringing. Each pickup is levelled for a bass on its own
 (below), or the right would be up to 38 dB quieter than the left (the spinning vertex operator on the
 riff) and the sound would seem to come from the left alone.
+
+## An operator at each pickup
+
+With T + T̄ at the source, each pickup can read an operator of its own (**Left operator**, **Right
+operator**). It then hears what the two operators share,
+
+  χ″_O′(ω) = Σ_ab (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩,
+
+a correlator of two different operators, which most pairs make vanish: an operator that moves the
+ring between other states than T + T̄ does is silent. T moves the left movers alone and T̄ the right,
+so each line of T + T̄ is T's or T̄'s (both, where they fall at one frequency, as every level does
+here). A line of T at level k carries the Virasoro algebra's
+
+  ⟨[L_k, L_−k]⟩ = 2k⟨h⟩ + c(k³ − k)/12 = W,
+
+and T̄'s the same with ⟨h̄⟩, W̄. Its states' spin is ±k, so the angle takes the two apart:
+∂_θ c = ±ik c on the two halves. A pickup that reads
+
+* **T** hears W, the left movers' lines, and **T̄** W̄, the right movers' (each normalised by its own
+  two-point function, c/2 a side, so √2 times its share of T + T̄);
+* **T − T̄**, the momentum density, hears W − W̄. On a ring that does not turn the two halves are
+  alike and it is silent at the source; turning, the left movers run hotter, and it comes in.
+
+On the circle, where L_−k = ½ Σ_j a_−k+j a_j with a_0 = p_L (ā_0 = p_R for the right movers), the
+boson's own operators can be read too:
+
+* **∂X∂̄X**, the modulus, hears a line of T at level k through its a_k ā_0, by ⟨[a_k p_R, L_−k]⟩ =
+  k⟨p_L p_R⟩, and one of T̄ by the same. ⟨p_L p_R⟩ = ⟨m²/R² − n²R²⟩/2 is how much more the ring's
+  momentum weighs than its winding: zero at the self-dual radius R = 1, where they weigh alike, and
+  on a cold ring, whose ground state has neither; with a Flux the ground state has momentum, and the
+  modulus sounds cold, hearing all of T's line at k = 1 (p_L p_R = 2h there). Hot, its share fades
+  again, the lattice's two sums alike.
+* **∂X** and **∂̄X**, the currents, hear k⟨p_L⟩ and k⟨p_R⟩: silent without a Flux, which alone gives
+  the ring a mean momentum, and rising as k with one.
+
+Each pickup is levelled as if it read T + T̄, so an operator of its own is as loud as it is beside
+it: a silent one stays silent. The tests check each against the algebra: T − T̄ and T at the source
+against (W − W̄)/(W + W̄) and √2 W/(W + W̄) from the model's ⟨h⟩ and ⟨h̄⟩ (its partition function), on
+the circle turning either way and on the Ising model, and the modulus against ⟨p_L p_R⟩ =
+(1/2β) ∂ ln Z/∂ ln R, from the partition function's theta functions (the oscillators' share of Z
+does not depend on R).
+
+## Delay and feedback
+
+Each pickup can be heard late (**Left delay**, **Right delay**, up to 2 s): it reads ⟨O(t − τ)⟩, the
+ring as it was τ ago. To first order the ring's answer does not change in time, so this is the same
+answer later, sample for sample. The time a wave takes round the ring is already in the pickups'
+angles; this is a delay past them.
+
+**Feedback** gives the two delayed pickups back to the source, beside the bass, volts for volts:
+
+  J(t) = x(t) + f (y_L(t − τ_L) + y_R(t − τ_R))/2.
+
+The ring hears itself: each trip round the loop passes through it again, scaled by f, and the
+repeats ring its lines again and again. For a sine X the loop's algebra (Black's feedback formula)
+gives, at each pickup,
+
+  Y = H e^(−iωτ) X / (1 − f (H_L e^(−iωτ_L) + H_R e^(−iωτ_R))/2),
+
+H each pickup's Kubo answer; the tests check the engine against it at f = 50 % and −40 % (within
+0.34 %). The return is work done at the source as the bass's is, so feedback heats the ring (or,
+returned against the bass, cools it). At the defaults the loop's gain stays under 1, and 2 s after
+the bass stops at 99 % it is 79 dB down. A pickup round the ring with a bright Contact time can answer twice a sine near 1 kHz, and
+there a loop past 1 sings on by itself, as a delay pedal's does: the return is held within ±10 V, a
+line's rails, so it cannot run away. It is at least a sample late (with Every frequency, a chunk, 1.3 ms).
 
 ## Heat
 
@@ -300,7 +366,9 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
 * **Cooling time**: 0.05–20 s. **Bath temperature**: 0–20 nK. **Rotation**: ±99 % of v.
 * **Ring time**: 0.1–20 s. **Left pickup** and **Right pickup**: 0–180° from the source, each its own way round.
-  **Left reads** and **Right reads**: O, ∂ₜO, ∂_θO, ∂O or ∂̄O.
+  **Left reads** and **Right reads**: O, ∂ₜO, ∂_θO, ∂O or ∂̄O. **Left operator** and **Right
+  operator**, with T + T̄ at the source: T + T̄, T − T̄, T or T̄, and on the circle ∂X∂̄X, ∂X or ∂̄X.
+  **Left delay** and **Right delay**: 0–2000 ms. **Feedback**: ±99 %, the delayed pickups back into the source.
 * **Ring** and **Dry**: the mix. **Level**: gain after it, −1 dB by default so that the footswitch
   doesn't jump.
 
@@ -333,6 +401,9 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Half a flux quantum**: the rotor's line an octave up.
 * **Ising model**, **Three-state Potts model** and **ℤ₅ parafermions**: the spin fields of two
   critical magnets, and the lowest theory known past c = 1 (c = 8/7).
+* **Energy and momentum**: T + T̄ at the source, read by both pickups there, the left as T + T̄
+  and the right as T − T̄, on a ring turning at half the speed of its waves: the right hears what
+  the left movers have more of, and is silent when the ring stops.
 * **Icosahedral, warming**: T + T̄ on the icosahedral theory, warming as you play.
 * **Warm bath**: the golden ring sitting in an 8 nK bath.
 * **A ring for every frequency**: the golden ring, one in every half-octave band: chords and each

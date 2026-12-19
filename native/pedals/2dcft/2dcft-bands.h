@@ -39,7 +39,7 @@ class Bands {
   static constexpr double F0 = 30, WIDTH = 0.27, QUIET = 1e-5; // (QUIET: 100 dB under a volt, a band or line taken as silent)
 
   struct In { // the lines, as ratios to the ring's note: what Engine::relines found
-    uint32_t key; double r, d, gamma; std::complex<double> cL, cR;
+    uint32_t key; double r, d, gamma; std::complex<double> cL, cR, refL, refR; // (ref: the source's own operator, for the gain)
   };
 
   void setRate(double rate) {
@@ -131,7 +131,7 @@ class Bands {
             for (int k = 0; k < nLines; k++) {
               const double fk = lines[k].r * fr;
               wk[k] = fk < 0.45 * fs ? std::exp(-std::pow(2 * PI * fk * tau, 2)) : 0;
-              sL += std::norm(wk[k] * lines[k].cL); sR += std::norm(wk[k] * lines[k].cR);
+              sL += std::norm(wk[k] * lines[k].refL); sR += std::norm(wk[k] * lines[k].refR);
             }
             const double gL = sL > 0 ? 1 / std::sqrt(sL) : 0, gR = sR > 0 ? 1 / std::sqrt(sR) : 0;
             for (int k = 0; k < nLines; k++) {

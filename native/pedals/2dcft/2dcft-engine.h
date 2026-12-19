@@ -11,6 +11,7 @@
 #pragma once
 
 #include <complex>
+#include <vector>
 #include <cstdint>
 
 #include "phuzzbox/effect.h"
@@ -33,6 +34,7 @@ struct Ring {
   double theta = 0;                 // the right pickup's angle from the source (radians), one way round
   double thetaL = 0;                // the left's, the other way round (0: at the source)
   int readL = 0, readR = 0;         // what each pickup reads: O, ∂ₜO, ∂_θO, ∂O or ∂̄O
+  int opL = 0, opR = 0;             // each pickup's operator (with T + T̄ at the source): the same, T − T̄, T, T̄, ∂X∂̄X, ∂X or ∂̄X
   double tau = 0;                   // the contact time (s)
   double t60 = 2;                   // the note's line's ring time (s)
   double hOverK = 0;                // h f_note / (k Δ_note) in nK: the temperature at β = 1
@@ -46,6 +48,7 @@ struct Line {
   uint32_t key = 0;
   double f = 0, w = 0, d = 0, gamma = 0;
   std::complex<double> cL, cR;
+  std::complex<double> refL, refR; // what each pickup would hear of the source's own operator (its gain's reference)
   double pa = 0, pe = 0; // the ring taking w from the source and giving it back (before the contact's κ)
 };
 // The ring's lines at inverse temperature beta (0: cold) below fmax (Hz); pruned, only those within
@@ -62,7 +65,10 @@ class Engine : public phuzzbox::Effect {
   void setParams(const double *P) override;
   void reset() override;
   void process(const float *in, float *L, float *R, int n) override;
-  double tail() const override { return 2 * ring.t60; }
+  double tail() const override {
+    const double d = std::max(P[ldelay], P[rdelay]), f = std::abs(P[feedback]);
+    return 2 * ring.t60 + d * (f > 1e-3 ? std::min(50.0, 6.9 / -std::log(f)) + 1 : 1); // (each trip round the loop f of the last, to 60 dB down)
+  }
   void setQuality(phuzzbox::Quality q) override;
 
   static constexpr int LINES = 96, SLOTS = 160, CHUNK = 64, RAW = 512; // (RAW: the lines asked of the model, before the loudest LINES are kept)
@@ -102,6 +108,13 @@ class Engine : public phuzzbox::Effect {
   int maxLines = LINES;
   bool dirty = true;
   int sinceLines = 0, sincePost = 0, sinceFlush = 0;
+  // each pickup's delay line (its answer as it was Left delay or Right delay ago), and what of the two
+  // the Feedback gives back to the source, at least a sample (with Every frequency a chunk) late
+  static constexpr double DELAY_MAX = 2, RETURN_MAX = 10; // (s; V: the return's rails, so a loop past 1 cannot run away)
+  std::vector<float> dlL, dlR;
+  int dlAt = 0;
+  int delayOf(double s) const { return std::clamp(static_cast<int>(std::lround(s * fs)), 0, static_cast<int>(dlL.size()) - CHUNK - 2); }
+  float tapped(const std::vector<float> &d, int ago) const { int k = dlAt - ago; if (k < 0) k += static_cast<int>(d.size()); return d[k]; }
   double Qlines = -1; // the energy the lines were computed at
   // the bank, one complex resonator per slot: z ← p z + T J, read as 2 Im(c z); a slot whose line
   // left fades out over a chunk and is freed

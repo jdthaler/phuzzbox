@@ -33,13 +33,15 @@ Then the Rational lock, from Forte: at 8 it holds the ring on R² = 2, a rationa
 At R = 3, cold, the ring sounds the note; warm, the odd ladder 3, 5, 7 … times the note fills in. A ring on every note is driven at its lightest line by every note: on the riff this one warms to 34.5 nK, and cools into its bath when you stop.`,
   },
   {
-    title: 'The missing fundamental',
-    views: ['The lines', 'Spectrum'],
+    title: 'The missing fundamental, and momentum',
+    views: ['The ring', 'The lines'],
     preset: 'Energy density',
-    play: [note('E1', { dur: 2, vel: 0.9 }), riff({ at: 2.5 })],
+    play: [note('E1', { dur: 2, vel: 0.9 }), { at: 2.5, set: { coupling: 0.05, rotation: 0.5, angle: 0, ropc: 'tmt' } }, note('E1', { at: 2.7, dur: 2, vel: 0.9 }), note('A1', { at: 5, dur: 2, vel: 0.9 })],
     text: `Drive the energy density, T + T̄, and its lines come from the Virasoro algebra: χ″ = 2(2k⟨h⟩ + c(k³ − k)/12) at k times a single wave round the ring.
 
-Cold, the k = 1 line vanishes. With the Octave at −1 the ring is sized an octave under the note you play: its lines are the note, 1.5 and 2 times it …, the ring's own note missing, and as the ring warms the octave under comes in.`,
+Cold, the k = 1 line vanishes. With the Octave at −1 the ring is sized an octave under the note you play: its lines are the note, 1.5 and 2 times it …, the ring's own note missing, and as the ring warms the octave under comes in.
+
+Each pickup can read an operator of its own. At 2.5 s the right reads T − T̄, the momentum density, at the source beside the left: it hears what the two share, the left movers' lines less the right movers'. The ring now turns at half the speed of its waves, so as your bass warms it the left movers run hotter, and the momentum comes in; on a ring that does not turn it would be silent.`,
   },
   {
     title: 'Spin between your ears',

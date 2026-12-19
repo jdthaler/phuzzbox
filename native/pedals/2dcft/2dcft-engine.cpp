@@ -110,6 +110,10 @@ Ring ringOf(const double *P) {
   r.theta = P[angle] * PI / 180;
   r.thetaL = P[langle] * PI / 180;
   r.readL = static_cast<int>(std::lround(P[lread])); r.readR = static_cast<int>(std::lround(P[rread]));
+  if (r.p == model::ENERGY) { // (T + T̄ at the source: each pickup's operator, the circle's own among them there)
+    const bool circle = r.t == model::CIRCLE;
+    r.opL = static_cast<int>(std::lround(P[circle ? lopc : lop])); r.opR = static_cast<int>(std::lround(P[circle ? ropc : rop]));
+  }
   r.tau = P[contact];
   r.t60 = std::max(0.01, P[decay]);
   r.hOverK = H_OVER_K_NK * r.fNote / r.dNote;
@@ -123,8 +127,10 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
   const double toHz = r.fNote / r.dNote, reach = std::pow(2 * PI * toHz * r.tau, 2);
   const int n = model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.theta, r.dNote * fmax / r.fNote, raw, Engine::RAW, work, nullptr, r.q, reach, r.flux);
   // each pickup's weights: the right θ round one way, the left θ_L the other (the angle φ = −θ_L).
-  // Round the ring a line's states of spin s arrive turned by e^(isφ): c(φ) = conj(xa(φ)) − xe(φ),
-  // and as the weights are real c(−φ) = conj c(φ); at the source c = pa − pe. The lines are asked of
+  // Round the ring a line's states of spin s arrive turned by e^(isφ): c(φ) = conj(xa(φ) − xe(φ)), the
+  // ring taking the line less its giving it back, each with the momentum it takes as it takes ω (the
+  // commutator's two terms, m → n and n → m, turned alike), and as the weights are real
+  // c(−φ) = conj c(φ); at the source c = pa − pe. The lines are asked of
   // the model again at each other angle needed (the same lines, in the same order, turned otherwise)
   static thread_local model::ProbeLine rawX[Engine::RAW];
   static thread_local std::complex<double> cw[5][Engine::RAW];
@@ -138,7 +144,7 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
       const model::ProbeLine *ql = nullptr;
       if (j < nX && src[j].key == raw[i].key) ql = &src[j++];
       else for (int m = 0; m < nX; m++) if (src[m].key == raw[i].key) { ql = &src[m]; j = m + 1; break; }
-      const std::complex<double> c = ql ? std::conj(std::complex<double>(ql->xar, ql->xai)) - std::complex<double>(ql->xer, ql->xei) : 0.0;
+      const std::complex<double> c = ql ? std::conj(std::complex<double>(ql->xar - ql->xer, ql->xai - ql->xei)) : 0.0;
       dst[i] = phi < 0 ? std::conj(c) : c;
     }
   };
@@ -158,8 +164,51 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
       dst[i] = read == 2 ? dth : read == 3 ? 0.5 * (dt + DSIGN * dth) : 0.5 * (dt - DSIGN * dth);
     }
   };
-  pickup(-r.thetaL, r.readL, cw[0]);
-  pickup(r.theta, r.readR, cw[1]);
+  // and an operator of its own at each pickup, with T + T̄ at the source. T moves the left movers alone
+  // and T̄ the right, so each line of T + T̄ is T's or T̄'s (or both, at one frequency): its states'
+  // spin s = ±Δ, and ∂_θ takes the two apart, c = c_T + c_T̄ with ∂_θ c_T = DSIGN i w c_T and ∂_θ c_T̄ = −DSIGN i w c_T̄.
+  // A pickup reading O′ hears Σ (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩: of a line of T at level k, whose weight
+  // is ⟨[L_k, L_−k]⟩ = 2k⟨h⟩ + c(k³ − k)/12 = W, T hears W, T − T̄ hears W (and −W̄ of T̄'s), and on the
+  // circle (L_−k = Σ a_−k+j a_j/2, a_0 = p_L) the modulus ∂X∂̄X, through its a_k ā_0, hears
+  // ⟨[a_k p_R, L_−k]⟩ = k⟨p_L p_R⟩ and ∂X, through a_k, hears k⟨p_L⟩ (T̄'s lines: ā_k, the same with
+  // p_L and p_R exchanged). Each operator normalised as T + T̄ is, by its own two-point function
+  // (T's c/2 a side: T or T̄ alone √2 times; ∂X∂̄X's and ∂X's 1, against T + T̄'s √c)
+  static thread_local std::complex<double> ref[2][Engine::RAW];
+  const model::ZeroModes zm = r.opL >= 4 || r.opR >= 4 ? model::zeroModes(r.t, r.R, beta, r.rotation, r.flux) : model::ZeroModes{};
+  const double cc = model::centralCharge(r.t);
+  const auto ear = [&](double phi, int op, int read, std::complex<double> *dst, std::complex<double> *rf) {
+    pickup(phi, read, rf);
+    if (op == 0) { std::copy(rf, rf + n, dst); return; }
+    at(phi, dst); at(phi + EPS, cw[3]); at(phi - EPS, cw[4]);
+    const double u = 1 / r.dNote;
+    for (int i = 0; i < n; i++) {
+      const double k = raw[i].w;
+      if (!(k > 1e-9)) { dst[i] = 0; continue; }
+      const std::complex<double> q = (cw[3][i] - cw[4][i]) / (2 * EPS) / std::complex<double>(0, DSIGN * k);
+      const std::complex<double> cT = 0.5 * (dst[i] + q), cTb = 0.5 * (dst[i] - q);
+      const double vir = cc * (k * k * k - k) / 12, W = 2 * k * zm.h + vir, Wb = 2 * k * zm.hb + vir;
+      const double over = W > 1e-12 ? 1 / W : 0, overB = Wb > 1e-12 ? 1 / Wb : 0;
+      double fT = 0, fTb = 0;
+      switch (op) {
+        case 1: fT = 1; fTb = -1; break;                                                // T − T̄
+        case 2: fT = std::sqrt(2.0); break;                                               // T
+        case 3: fTb = std::sqrt(2.0); break;                                              // T̄
+        case 4: fT = k * zm.plpr * over * std::sqrt(cc); fTb = k * zm.plpr * overB * std::sqrt(cc); break; // ∂X∂̄X
+        case 5: fT = k * zm.pl * over * std::sqrt(cc); break;                             // ∂X
+        case 6: fTb = k * zm.pr * overB * std::sqrt(cc); break;                           // ∂̄X
+      }
+      const std::complex<double> eL = fT * cT, eR = fTb * cTb, iw(0, k * u);
+      switch (read) { // (each half, a left or a right mover, differentiated as its own states are)
+        case 0: dst[i] = eL + eR; break;
+        case 1: dst[i] = iw * (eL + eR); break;
+        case 2: dst[i] = DSIGN * iw * (eL - eR); break;
+        case 3: dst[i] = iw * eL; break;
+        default: dst[i] = iw * eR; break;
+      }
+    }
+  };
+  ear(-r.thetaL, r.opL, r.readL, cw[0], ref[0]);
+  ear(r.theta, r.opR, r.readR, cw[1], ref[1]);
   int k = 0;
   for (int i = 0; i < n; i++) {
     const model::ProbeLine &pl = raw[i];
@@ -171,11 +220,13 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
     L.d = kappa * (pl.pa - pl.pe);
     L.cL = kappa * cw[0][i];
     L.cR = kappa * cw[1][i];
+    L.refL = kappa * ref[0][i];
+    L.refR = kappa * ref[1][i];
     L.gamma = std::max(pl.w / r.dNote, 0.5) * LN1000 / r.t60;
   }
   // and only the lines within 80 dB of the strongest, as a bass would ring them: each line's answer to
   // a sine, |c|/γ, weighed by a bass's spectrum (falling as 1/f² above 200 Hz)
-  const auto loud = [](const Line &l) { return std::max(std::abs(l.cL), std::abs(l.cR)) / l.gamma / (1 + (l.f / 200) * (l.f / 200)); };
+  const auto loud = [](const Line &l) { return std::max({std::abs(l.cL), std::abs(l.cR), std::abs(l.refL), std::abs(l.refR)}) / l.gamma / (1 + (l.f / 200) * (l.f / 200)); };
   double top = 0;
   for (int i = 0; i < k; i++) top = std::max(top, loud(out[i]));
   int kept = 0;
@@ -202,6 +253,7 @@ double ringBeta(const Ring &r, double mean, double guess) {
 }
 
 Engine::Engine(double fs) : Effect(fs) {
+  dlL.assign(static_cast<size_t>(std::ceil(DELAY_MAX * fs)) + CHUNK + 2, 0.f); dlR = dlL;
   tracker.setRate(fs);
   bands.setRate(fs);
   for (int i = 0; i < kParamCount; i++) P[i] = kParams[i].def;
@@ -251,6 +303,7 @@ void Engine::reset() {
   Qbath = ringMean(ring, betaBath) / ring.dNote;
   Q = Qbath; beta = betaBath;
   bathBands(); bands.reset();
+  std::fill(dlL.begin(), dlL.end(), 0.f); std::fill(dlR.begin(), dlR.end(), 0.f); dlAt = 0;
   dirty = true;
 }
 
@@ -337,8 +390,8 @@ void Engine::relines() {
       const double ol = 2 * PI * l.f;
       const double da = om - ol, db = ol + om, na = 1 / (l.gamma * l.gamma + da * da), nb = 1 / (l.gamma * l.gamma + db * db);
       const std::complex<double> a(l.gamma * na, -da * na), b(l.gamma * nb, -db * nb); // (by hand: std::complex's division guards infinities, slowly)
-      hL += l.cL * a - std::conj(l.cL) * b;
-      hR += l.cR * a - std::conj(l.cR) * b;
+      hL += l.refL * a - std::conj(l.refL) * b; // (levelled on the source's own operator: an operator of the
+      hR += l.refR * a - std::conj(l.refR) * b; // pickup's own is heard as loud as it is beside it, silent if so)
     }
     if (dw == 0) peakL = std::max(peakL, std::abs(hL));
     else { const double w = bass(om / (2 * PI)) * dw; powL += w * std::norm(hL); powR += w * std::norm(hR); }
@@ -350,7 +403,7 @@ void Engine::relines() {
   for (int i = 0; i < nLines && lines[i].f < 1000; i++) {
     const Line &l = lines[i];
     const double w = bass(l.f) * PI / l.gamma;
-    powL += w * std::norm(l.cL); powR += w * std::norm(l.cR);
+    powL += w * std::norm(l.refL); powR += w * std::norm(l.refR);
   }
   gainTarget = peakL > 0 ? 1 / peakL : 0;
   // (a right pickup on a node of every line a bass reaches hears next to nothing: it is lifted at most
@@ -421,8 +474,8 @@ void Engine::relinesBands() {
     const double r = got[k].f / 110;
     int j = 0;
     while (j < m && std::abs(in[j].r - r) > 1e-9 * r) j++;
-    if (j < m) { in[j].d += got[k].d; in[j].cL += got[k].cL; in[j].cR += got[k].cR; continue; }
-    in[m++] = {got[k].key, r, got[k].d, got[k].gamma, got[k].cL, got[k].cR};
+    if (j < m) { in[j].d += got[k].d; in[j].cL += got[k].cL; in[j].cR += got[k].cR; in[j].refL += got[k].refL; in[j].refR += got[k].refR; continue; }
+    in[m++] = {got[k].key, r, got[k].d, got[k].gamma, got[k].cL, got[k].cR, got[k].refL, got[k].refR};
   }
   bands.setLines(in, m);
   nLines = 0;
@@ -431,17 +484,29 @@ void Engine::relinesBands() {
 void Engine::processBands(const float *in, float *L, float *R, int n) {
   const double lv = std::pow(10, P[level] / 20), wetMix = P[mix], dryMix = P[dry];
   const double gateV = std::pow(10, P[gate] / 20), oct = std::pow(2.0, std::lround(P[octave]));
+  const int dL = delayOf(P[ldelay]), dR = delayOf(P[rdelay]), fL = std::max(dL, CHUNK), fR = std::max(dR, CHUNK), N = static_cast<int>(dlL.size());
+  const float fb = static_cast<float>(0.5 * P[feedback]), rail = static_cast<float>(RETURN_MAX);
   int i = 0;
   while (i < n) {
     if (dirty) { relinesBands(); dirty = false; }
     else if (++sinceLines >= 16 && std::abs(Q - Qlines) > 0.03 * Q + 1e-4) relinesBands();
     const int m = std::min(n - i, CHUNK);
-    float oL[CHUNK] = {}, oR[CHUNK] = {};
-    const double Q0 = bands.Q[bands.hottest];
-    bands.process(in + i, oL, oR, m, gateV, oct, P[contact], P[coupling], std::max(P[cooling], 1e-3));
+    float oL[CHUNK] = {}, oR[CHUNK] = {}, src[CHUNK];
+    // the source: the bass, and the Feedback's return (here at least a chunk late: the bands take it a chunk at a time)
     for (int k = 0; k < m; k++) {
-      L[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * oL[k]));
-      R[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * oR[k]));
+      int a = dlAt + k - fL, c = dlAt + k - fR;
+      if (a < 0) a += N;
+      if (c < 0) c += N;
+      const float back = fb != 0 ? std::clamp(fb * (dlL[a] + dlR[c]), -rail, rail) : 0.f;
+      src[k] = in[i + k] + (std::isfinite(back) ? back : 0.f);
+    }
+    const double Q0 = bands.Q[bands.hottest];
+    bands.process(src, oL, oR, m, gateV, oct, P[contact], P[coupling], std::max(P[cooling], 1e-3));
+    for (int k = 0; k < m; k++) {
+      dlL[dlAt] = oL[k]; dlR[dlAt] = oR[k];
+      L[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * tapped(dlL, dL)));
+      R[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * tapped(dlR, dR)));
+      if (++dlAt == N) dlAt = 0;
     }
     // the hottest ring's heat is the ring's, and the loudest band's ring the one the page shows
     const int hb = bands.hottest, lb = bands.loudest();
@@ -490,6 +555,8 @@ void Engine::processBands(const float *in, float *L, float *R, int n) {
 void Engine::process(const float *in, float *L, float *R, int n) {
   if (everyBand()) { processBands(in, L, R, n); return; }
   const double T = 1 / fs, lv = std::pow(10, P[level] / 20), wetMix = P[mix], dryMix = P[dry];
+  const int dL = delayOf(P[ldelay]), dR = delayOf(P[rdelay]), fL = std::max(dL, 1), fR = std::max(dR, 1), N = static_cast<int>(dlL.size());
+  const float fb = static_cast<float>(0.5 * P[feedback]), rail = static_cast<float>(RETURN_MAX);
   int i = 0;
   while (i < n) {
     if (tracking()) follow(in + i, std::min(n - i, CHUNK));
@@ -501,7 +568,9 @@ void Engine::process(const float *in, float *L, float *R, int n) {
     const int m = std::min(n - i, CHUNK);
     double heat = 0;
     for (int k = i; k < i + m; k++) {
-      const float x = in[k];
+      // the source: the bass, and what the Feedback gives back of the two pickups, each as it was its delay ago
+      const float back = fb != 0 ? std::clamp(fb * (tapped(dlL, fL) + tapped(dlR, fR)), -rail, rail) : 0.f;
+      const float x = in[k] + (std::isfinite(back) ? back : 0.f);
       const bool ramp = rampLeft > 0;
       // the bank, eight slots abreast (so it vectorises without reassociating the sums)
       float aL[8] = {}, aR[8] = {}, aH[8] = {};
@@ -532,8 +601,10 @@ void Engine::process(const float *in, float *L, float *R, int n) {
       }
       heat += h;
       if (gainLeft > 0) { gain += gainStep; gainR += gainStepR; if (--gainLeft == 0) { gain = gainTarget; gainR = gainTargetR; } }
-      L[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gain * oL));
-      R[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gainR * oR));
+      dlL[dlAt] = static_cast<float>(2 * gain * oL); dlR[dlAt] = static_cast<float>(2 * gainR * oR);
+      L[k] = static_cast<float>(lv * (dryMix * in[k] + wetMix * tapped(dlL, dL)));
+      R[k] = static_cast<float>(lv * (dryMix * in[k] + wetMix * tapped(dlR, dR)));
+      if (++dlAt == N) dlAt = 0;
     }
     // the work the bass did on the ring this chunk, then the bath's share
     const double dQ = heatScale * heat;
