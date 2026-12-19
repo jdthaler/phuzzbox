@@ -157,17 +157,20 @@ The Operator is the O the bass drives:
 
 ## The pickups: spin
 
-The left pickup is at the source and hears χ(t, 0), whose lines are all in phase: 2d sin ωt for a
-line of weight d. The right pickup sits the Pickup angle θ round the ring. A transition into a state
+At its default the left pickup is at the source and hears χ(t, 0), whose lines are all in phase:
+2d sin ωt for a line of weight d. The right pickup sits its angle θ round the ring. A transition into a state
 of spin s = h − h̄ reaches it as e^(isθ), so each line arrives turned by its states' spins: a
 vertex operator of spin 1 at 120° lags its note by a third of a cycle at the right. Scalars (the
 lightest operator's family on the circle) arrive at ±1, in or out of phase; spinning states spread
 between the ears. A line whose states come in pairs of spin ±s reaches the right as cos sθ: at the
 default 90° the lines of odd spin (every other line of the Golden ring, the odd ones of the energy
-density) sit on a node there and are heard at the left alone. At 0° the two pickups are one, and the
-sound is mono.
+density) sit on a node there and are heard at the left alone. The left pickup can sit its own angle
+θ_L round the other way: there a state of spin s is turned by e^(−isθ_L), and as the weights are real
+each line reaches it as the conjugate of what a pickup θ_L the right's way hears. With the two at the
+same angle they are mirror images, every line as loud in both ears and turned opposite ways. With both
+at 0° they are one pickup at the source, and the sound is mono.
 
-So the two ears hear different things. The left, at the source, hears the ring's contact term whole:
+So with the left at the source the two ears hear different things. The left hears the ring's contact term whole:
 the far lines' answers, all in phase there, sum to a nearly instant answer that follows the bass
 closely, and an operator whose lines grow with frequency (a spinning vertex operator, the energy
 density) is mostly that. Round the ring those far lines arrive turned by their spins and cancel, so
@@ -252,14 +255,14 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Contact time**: 0.02–2 ms; shorter is brighter.
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
 * **Cooling time**: 0.05–20 s. **Bath temperature**: 0–20 nK. **Rotation**: ±99 % of v.
-* **Ring time**: 0.1–20 s. **Pickup angle**: 0–180°.
+* **Ring time**: 0.1–20 s. **Left pickup** and **Right pickup**: 0–180° from the source, each its own way round.
 * **Ring** and **Dry**: the mix. **Level**: gain after it, −1 dB by default so that the footswitch
   doesn't jump.
 
 ## The views
 
-* **The ring**: the ring from above, the note it is sized to at its centre, the source and the left pickup at the top, the right pickup
-  the Pickup angle round it (drag it). It glows with its temperature, blue when cold and orange
+* **The ring**: the ring from above, the note it is sized to at its centre, the source at the top, the right pickup
+  its angle round one way and the left its angle the other (drag either). It glows with its temperature, blue when cold and orange
   when hot, with the last ten seconds of temperature below and the bath's as a dashed line. Each
   push of the source sends energy round both ways, drawn a turn a second.
 * **The lines**: each line at its frequency, as tall as the ring answers a sine there; solid at

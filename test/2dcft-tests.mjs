@@ -167,6 +167,18 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   const S = wet({ probe: 'primary', pm: 1, pn: 1, angle: 120, coupling: 0.001, contact: 2e-5 }), LS = linesOf(S), l0 = LS.lines[0];
   const want = Math.atan2(l0.cR[1], l0.cR[0]) - Math.atan2(l0.cL[1], l0.cL[0]), wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
   check(Math.abs(wrap(want + (2 * Math.PI) / 3)) < 1e-9 && rel(absC(l0.cR), absC(l0.cL)) < 1e-9, 'Pickup angle: a line of spin s reaches the right pickup turned by sθ: the vertex operator (spin mn = 1) at 120° lags it a third of a cycle, at the line\'s own strength', `${(want * 180 / Math.PI).toFixed(1)}°`);
+  // the left pickup off the source, the other way round: a state of spin s turned by e^(−isθ), so with
+  // the two at the same angle each line reaches the left as the conjugate of the right (mirror images,
+  // as loud), and swapping the angles conjugates each ear's weights
+  {
+    const at = (r, l) => linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: r, langle: l })).lines;
+    const mir = at(50, 50), one = at(70, 0), two = at(0, 70);
+    const err = Math.max(...mir.map((l) => Math.hypot(l.cL[0] - l.cR[0], l.cL[1] + l.cR[1]) / absC(l.cR)),
+      ...one.map((l, i) => Math.hypot(l.cR[0] - two[i].cL[0], l.cR[1] + two[i].cL[1]) / (absC(l.cR) + 1e-12)));
+    check(err < 1e-9 && mir.length > 10, 'Left pickup: the other way round the ring, each line turned by its spins the other way; at equal angles the two pickups are mirror images, every line as loud in both ears', `${mir.length} lines`);
+    const src = linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: 0, langle: 0 })).lines;
+    check(src.every((l) => l.cL[0] === l.cR[0] && l.cL[1] === l.cR[1] && l.cL[1] === 0), 'both pickups at 0°: one pickup, at the source');
+  }
   const ys = run(S, cosAt(l0.f, 8, 0.1)), LP = linesOf(S, ys.st.beta, 21600, true).lines;
   let worst = 0;
   for (const [y, side, gain] of [[ys.L, 'cL', ys.st.gain], [ys.R, 'cR', ys.st.gainR]]) {

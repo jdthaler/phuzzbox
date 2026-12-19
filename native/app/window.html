@@ -4125,8 +4125,10 @@ const heat = [
 const output = [
   { id: 'decay', label: 'Ring time', min: 0.1, max: 20, def: 2, log: true, unit: 's', decimals: 2, perform: true,
     hint: 'How long the note\'s line rings after the bass stops, to 60 dB down; a line k times higher dies k times faster (a constant Q).' },
-  { id: 'angle', label: 'Pickup angle', min: 0, max: 180, def: 90, unit: '°', decimals: 0,
-    hint: 'How far round the ring the right pickup sits from the left, which is at the source: a line of spin s reaches it turned by s × the angle, so the lines whose states spin spread between your ears. The left hears the ring\'s quick answer at the source, the right the ring ringing; each is levelled for a bass, so both are as loud. At 0° the two are one pickup, and the sound is mono.' },
+  { id: 'langle', label: 'Left pickup', min: 0, max: 180, def: 0, unit: '°', decimals: 0,
+    hint: 'How far round the ring the left pickup sits from the source, the other way from the right. At 0° it is at the source and hears the ring\'s quick answer there, which follows your bass closely; away from it the far lines arrive turned by their spins and cancel, so it hears the ring ringing. With both pickups at the same angle they are mirror images: every line as loud in both ears.' },
+  { id: 'angle', label: 'Right pickup', min: 0, max: 180, def: 90, unit: '°', decimals: 0,
+    hint: 'How far round the ring the right pickup sits from the source: a line of spin s reaches it turned by s × the angle, so the lines whose states spin spread between your ears. Each pickup is levelled for a bass, so both are as loud. With both pickups at 0° they are one, and the sound is mono.' },
   { id: 'mix', label: 'Ring', min: 0, max: 4, def: 2, unit: '%', scale: 100, decimals: 0, perform: true,
     hint: 'How much of the ring is mixed in. At 100 % the ring\'s loudest answer to a sine in a bass\'s range (30 Hz to 1 kHz) is at the sine\'s own level (the pickups\' gain follows the ring as it warms, so heat changes what you hear, not how loud).' },
   { id: 'dry', label: 'Dry', min: 0, max: 1, def: 1, unit: '%', scale: 100, decimals: 0,

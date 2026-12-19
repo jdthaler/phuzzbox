@@ -107,6 +107,7 @@ Ring ringOf(const double *P) {
   r.dNote = model::probeNote(r.p, r.t, r.R, r.q);
   r.rotation = std::clamp(P[rotation], -0.99, 0.99);
   r.theta = P[angle] * PI / 180;
+  r.thetaL = P[langle] * PI / 180;
   r.tau = P[contact];
   r.t60 = std::max(0.01, P[decay]);
   r.hOverK = H_OVER_K_NK * r.fNote / r.dNote;
@@ -114,14 +115,24 @@ Ring ringOf(const double *P) {
 }
 
 int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, model::ProbeWork &work, bool prune) {
-  static thread_local model::ProbeLine raw[Engine::RAW]; // (fixed arrays: no allocation)
+  static thread_local model::ProbeLine raw[Engine::RAW], rawL[Engine::RAW]; // (fixed arrays: no allocation)
   static thread_local Line out[Engine::RAW];
   max = std::min(max, Engine::RAW);
   const double toHz = r.fNote / r.dNote, reach = std::pow(2 * PI * toHz * r.tau, 2);
   const int n = model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.theta, r.dNote * fmax / r.fNote, raw, Engine::RAW, work, nullptr, r.q, reach, r.flux);
-  int k = 0;
+  // the left pickup off the source: the lines again at its angle (the same lines, in the same order,
+  // turned otherwise). The other way round a state of spin s is turned by e^(−isθ), and the weights
+  // are real, so the left hears the conjugate of what a pickup θ_L this way would
+  const bool off = r.thetaL != 0;
+  const int nL = off ? model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.thetaL, r.dNote * fmax / r.fNote, rawL, Engine::RAW, work, nullptr, r.q, reach, r.flux) : 0;
+  int k = 0, j = 0;
   for (int i = 0; i < n; i++) {
     const model::ProbeLine &pl = raw[i];
+    const model::ProbeLine *ql = nullptr;
+    if (off) { // (by its name: in step with raw, but found again if not)
+      if (j < nL && rawL[j].key == pl.key) ql = &rawL[j++];
+      else for (int m = 0; m < nL; m++) if (rawL[m].key == pl.key) { ql = &rawL[m]; j = m + 1; break; }
+    }
     const double f = toHz * pl.w;
     if (!(f >= 1 && f < fmax)) continue;
     const double kappa = std::exp(-std::pow(2 * PI * f * r.tau, 2));
@@ -129,7 +140,9 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
     Line &L = out[k++];
     L.key = pl.key; L.f = f; L.w = pl.w; L.pa = pl.pa; L.pe = pl.pe;
     L.d = kappa * (pl.pa - pl.pe);
-    L.cL = L.d;                          // at the source: 2d sin ωt
+    L.cL = !off ? std::complex<double>(L.d) // at the source: 2d sin ωt
+         : ql ? kappa * (std::complex<double>(ql->xar, ql->xai) - std::complex<double>(ql->xer, -ql->xei)) // conj(conj(xa) − xe) at θ_L
+              : std::complex<double>(0);
     L.cR = kappa * (std::conj(xa) - xe); // θ round the ring: Σ_s Pa_s sin(ωt − sθ) − Σ_s Pe_s sin(ωt + sθ)
     L.gamma = std::max(pl.w / r.dNote, 0.5) * LN1000 / r.t60;
   }

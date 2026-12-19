@@ -29,7 +29,8 @@ struct Ring {
   double fNote = 41.2;              // the frequency the operator's note sounds at (Hz)
   double dNote = 1;                 // the operator's note's Δ (model::probeNote)
   double rotation = 0;              // Ω, a fraction of v
-  double theta = 0;                 // the angle between the pickups (radians): the left at the source, the right θ on
+  double theta = 0;                 // the right pickup's angle from the source (radians), one way round
+  double thetaL = 0;                // the left's, the other way round (0: at the source)
   double tau = 0;                   // the contact time (s)
   double t60 = 2;                   // the note's line's ring time (s)
   double hOverK = 0;                // h f_note / (k Δ_note) in nK: the temperature at β = 1
