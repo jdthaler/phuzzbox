@@ -4123,6 +4123,10 @@ const heat = [
     hint: 'How fast the ring turns, as a fraction of the speed of its waves: at the same energy, the waves moving with it run hotter than those moving against it (the left movers at T/(1 − Ω), the right at T/(1 + Ω)), so the lines whose states spin with it grow.' },
 ];
 
+// what a pickup reads: the operator, or one of its first descendants
+const READS = [['o', 'O'], ['dt', '∂ₜO'], ['dth', '∂_θO'], ['d', '∂O'], ['db', '∂̄O']];
+const READ_HINT = (side) => `What the ${side} pickup reads: the operator the bass drives, or a descendant of it, the same answer differentiated there. ∂ₜO weighs each line by its frequency (brighter); ∂_θO by its states' spin (a scalar's lines vanish at the source); ∂O hears only the change in h, the left movers, and ∂̄O only the change in h̄, the right movers: a spinning operator sounds louder at one than the other.`;
+
 const output = [
   { id: 'decay', label: 'Ring time', min: 0.1, max: 20, def: 2, log: true, unit: 's', decimals: 2, perform: true,
     hint: 'How long the note\'s line rings after the bass stops, to 60 dB down; a line k times higher dies k times faster (a constant Q).' },
@@ -4130,6 +4134,8 @@ const output = [
     hint: 'How far round the ring the left pickup sits from the source, the other way from the right. At 0° it is at the source and hears the ring\'s quick answer there, which follows your bass closely; away from it the far lines arrive turned by their spins and cancel, so it hears the ring ringing. With both pickups at the same angle they are mirror images: every line as loud in both ears.' },
   { id: 'angle', label: 'Right pickup', min: 0, max: 180, def: 90, unit: '°', decimals: 0,
     hint: 'How far round the ring the right pickup sits from the source: a line of spin s reaches it turned by s × the angle, so the lines whose states spin spread between your ears. Each pickup is levelled for a bass, so both are as loud. With both pickups at 0° they are one, and the sound is mono.' },
+  { id: 'lread', label: 'Left reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('left') },
+  { id: 'rread', label: 'Right reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('right') },
   { id: 'mix', label: 'Ring', min: 0, max: 4, def: 2, unit: '%', scale: 100, decimals: 0, perform: true,
     hint: 'How much of the ring is mixed in. At 100 % the ring\'s loudest answer to a sine in a bass\'s range (30 Hz to 1 kHz) is at the sine\'s own level (the pickups\' gain follows the ring as it warms, so heat changes what you hear, not how loud).' },
   { id: 'dry', label: 'Dry', min: 0, max: 1, def: 1, unit: '%', scale: 100, decimals: 0,

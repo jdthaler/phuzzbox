@@ -205,6 +205,15 @@ each line reaches it as the conjugate of what a pickup θ_L the right's way hear
 same angle they are mirror images, every line as loud in both ears and turned opposite ways. With both
 at 0° they are one pickup at the source, and the sound is mono.
 
+Each pickup can also read a descendant of the operator (**Left reads**, **Right reads**): the same
+answer differentiated where it is read, as ⟨∂O(t, φ) O(0, 0)⟩ = ∂⟨O(t, φ) O(0, 0)⟩. A line between
+states that differ by Δ in dimension and s in spin comes in by iΔ for ∂ₜO, by ±is for ∂_θO, and
+by the chiral halves, i(Δ + s)/2 = iΔh for ∂O and i(Δ − s)/2 = iΔh̄ for ∂̄O (in units of the note's
+Δ): ∂O hears the left movers, ∂̄O the right movers. The vertex operator with m = n = 1 at R = 1.618
+has h = 1.25 and h̄ = 0.25 on its note's line, so ∂O hears that line 5 times louder than ∂̄O; a
+scalar read by ∂_θO at the source is silent, each state of spin s having its mirror at −s. The heat
+is what the source does, so what the pickups read never changes it.
+
 So with the left at the source the two ears hear different things. The left hears the ring's contact term whole:
 the far lines' answers, all in phase there, sum to a nearly instant answer that follows the bass
 closely, and an operator whose lines grow with frequency (a spinning vertex operator, the energy
@@ -291,6 +300,7 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
 * **Cooling time**: 0.05–20 s. **Bath temperature**: 0–20 nK. **Rotation**: ±99 % of v.
 * **Ring time**: 0.1–20 s. **Left pickup** and **Right pickup**: 0–180° from the source, each its own way round.
+  **Left reads** and **Right reads**: O, ∂ₜO, ∂_θO, ∂O or ∂̄O.
 * **Ring** and **Dry**: the mix. **Level**: gain after it, −1 dB by default so that the footswitch
   doesn't jump.
 

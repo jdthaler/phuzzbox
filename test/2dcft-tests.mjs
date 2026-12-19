@@ -179,6 +179,22 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
     const src = linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: 0, langle: 0 })).lines;
     check(src.every((l) => l.cL[0] === l.cR[0] && l.cL[1] === l.cR[1] && l.cL[1] === 0), 'both pickups at 0°: one pickup, at the source');
   }
+  // what the pickups read: a descendant is the correlator differentiated at the pickup. The vertex
+  // operator's note line (a state of h = (m/R + nR)²/4, h̄ = (m/R − nR)²/4, spin mn = 1, from the
+  // vacuum) comes in by ω (∂ₜ: Δ), its spin (∂_θ), h (∂) and h̄ (∂̄), each over Δ; and ∂ + ∂̄ = ∂ₜ
+  {
+    const V = (rd) => linesOf(W({ probe: 'primary', pm: 1, pn: 1, radius: PHI, angle: 70, lread: rd, rread: rd })).lines;
+    const h = (1 / PHI + PHI) ** 2 / 4, hb = (1 / PHI - PHI) ** 2 / 4, D0 = h + hb;
+    const o = V('o'), t = V('dt'), th = V('dth'), d = V('d'), db = V('db');
+    const ratio = (a) => absC(a[0].cR) / absC(o[0].cR);
+    check(rel(ratio(t), 1) < 1e-9 && rel(ratio(th), 1 / D0) < 1e-6 && rel(ratio(d), h / D0) < 1e-6 && rel(ratio(db), hb / D0) < 1e-6,
+      'Left reads and Right reads: the vertex operator\'s note line by ∂ₜ (Δ), ∂_θ (its spin), ∂ (h) and ∂̄ (h̄), each over Δ: ∂O hears it 5 times louder than ∂̄O', `${ratio(d).toFixed(4)} and ${ratio(db).toFixed(4)}`);
+    const sum = Math.max(...t.map((l, i) => Math.hypot(d[i].cR[0] + db[i].cR[0] - l.cR[0], d[i].cR[1] + db[i].cR[1] - l.cR[1]) / (absC(l.cR) + 1e-9)),
+      ...t.map((l, i) => Math.hypot(d[i].cL[0] + db[i].cL[0] - l.cL[0], d[i].cL[1] + db[i].cL[1] - l.cL[1]) / (absC(l.cL) + 1e-9)));
+    check(sum < 1e-6, '∂ + ∂̄ = ∂ₜ, line by line, at both pickups', `worst ${sum.toExponential(1)}`);
+    const sc = linesOf(W({ radius: PHI, lread: 'dth' })).lines;
+    check(sc.every((l) => absC(l.cL) < 1e-6 * (absC(l.cR) + 1)), 'a scalar\'s lines read by ∂_θ at the source: silent (each state of spin s has its mirror of −s)');
+  }
   const ys = run(S, cosAt(l0.f, 8, 0.1)), LP = linesOf(S, ys.st.beta, 21600, true).lines;
   let worst = 0;
   for (const [y, side, gain] of [[ys.L, 'cL', ys.st.gain], [ys.R, 'cR', ys.st.gainR]]) {

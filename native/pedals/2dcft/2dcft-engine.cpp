@@ -14,6 +14,7 @@ namespace {
 constexpr double PI = 3.14159265358979323846;
 constexpr double LN1000 = 6.907755278982137;       // ln 10³: a 60 dB fall
 constexpr double H_OVER_K_NK = 0.04799243073366221; // h/k in nK·s (Planck's constant over Boltzmann's, both exact in SI)
+constexpr double DSIGN = -1;                       // the sign of ∂_θ in ∂ (so ∂ takes the change in h)
 constexpr double Q_MAX = 1e3;                       // quanta: past this the ring is held (its lines are long gone above fs/2)
 
 // The theory the controls name (2dcft/src/2dcft-theories.js member, after Forte's 2dcft-engine.cpp
@@ -108,6 +109,7 @@ Ring ringOf(const double *P) {
   r.rotation = std::clamp(P[rotation], -0.99, 0.99);
   r.theta = P[angle] * PI / 180;
   r.thetaL = P[langle] * PI / 180;
+  r.readL = static_cast<int>(std::lround(P[lread])); r.readR = static_cast<int>(std::lround(P[rread]));
   r.tau = P[contact];
   r.t60 = std::max(0.01, P[decay]);
   r.hOverK = H_OVER_K_NK * r.fNote / r.dNote;
@@ -115,35 +117,60 @@ Ring ringOf(const double *P) {
 }
 
 int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, model::ProbeWork &work, bool prune) {
-  static thread_local model::ProbeLine raw[Engine::RAW], rawL[Engine::RAW]; // (fixed arrays: no allocation)
+  static thread_local model::ProbeLine raw[Engine::RAW]; // (fixed arrays: no allocation)
   static thread_local Line out[Engine::RAW];
   max = std::min(max, Engine::RAW);
   const double toHz = r.fNote / r.dNote, reach = std::pow(2 * PI * toHz * r.tau, 2);
   const int n = model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.theta, r.dNote * fmax / r.fNote, raw, Engine::RAW, work, nullptr, r.q, reach, r.flux);
-  // the left pickup off the source: the lines again at its angle (the same lines, in the same order,
-  // turned otherwise). The other way round a state of spin s is turned by e^(−isθ), and the weights
-  // are real, so the left hears the conjugate of what a pickup θ_L this way would
-  const bool off = r.thetaL != 0;
-  const int nL = off ? model::probeLines(r.p, r.t, r.R, beta, r.rotation, r.thetaL, r.dNote * fmax / r.fNote, rawL, Engine::RAW, work, nullptr, r.q, reach, r.flux) : 0;
-  int k = 0, j = 0;
+  // each pickup's weights: the right θ round one way, the left θ_L the other (the angle φ = −θ_L).
+  // Round the ring a line's states of spin s arrive turned by e^(isφ): c(φ) = conj(xa(φ)) − xe(φ),
+  // and as the weights are real c(−φ) = conj c(φ); at the source c = pa − pe. The lines are asked of
+  // the model again at each other angle needed (the same lines, in the same order, turned otherwise)
+  static thread_local model::ProbeLine rawX[Engine::RAW];
+  static thread_local std::complex<double> cw[5][Engine::RAW];
+  const double fmaxW = r.dNote * fmax / r.fNote;
+  const auto at = [&](double phi, std::complex<double> *dst) {
+    if (phi == 0) { for (int i = 0; i < n; i++) dst[i] = raw[i].pa - raw[i].pe; return; }
+    const model::ProbeLine *src = raw;
+    int nX = n;
+    if (std::abs(phi) != r.theta) { nX = model::probeLines(r.p, r.t, r.R, beta, r.rotation, std::abs(phi), fmaxW, rawX, Engine::RAW, work, nullptr, r.q, reach, r.flux); src = rawX; }
+    for (int i = 0, j = 0; i < n; i++) {
+      const model::ProbeLine *ql = nullptr;
+      if (j < nX && src[j].key == raw[i].key) ql = &src[j++];
+      else for (int m = 0; m < nX; m++) if (src[m].key == raw[i].key) { ql = &src[m]; j = m + 1; break; }
+      const std::complex<double> c = ql ? std::conj(std::complex<double>(ql->xar, ql->xai)) - std::complex<double>(ql->xer, ql->xei) : 0.0;
+      dst[i] = phi < 0 ? std::conj(c) : c;
+    }
+  };
+  // and what each pickup reads: O, or a descendant, the same correlator differentiated at the pickup.
+  // ∂ₜ multiplies a line by i ω (in quanta of the ring: i w), ∂_θ is dc/dφ (a state of spin s: ±i s),
+  // and the chiral ∂ and ∂̄, (∂ₜ ∓ ∂_θ)/2 in this angle's sense, take i(w + s)/2 and i(w − s)/2: the
+  // change in h, the left movers' share, or in h̄, the right movers'. (In units of the note's Δ.)
+  constexpr double EPS = 1e-4;
+  const auto pickup = [&](double phi, int read, std::complex<double> *dst) {
+    at(phi, dst);
+    if (read == 0) return;
+    const double u = 1 / r.dNote;
+    if (read == 1) { for (int i = 0; i < n; i++) dst[i] *= std::complex<double>(0, raw[i].w * u); return; }
+    at(phi + EPS, cw[3]); at(phi - EPS, cw[4]);
+    for (int i = 0; i < n; i++) {
+      const std::complex<double> dth = (cw[3][i] - cw[4][i]) / (2 * EPS) * u, dt = dst[i] * std::complex<double>(0, raw[i].w * u);
+      dst[i] = read == 2 ? dth : read == 3 ? 0.5 * (dt + DSIGN * dth) : 0.5 * (dt - DSIGN * dth);
+    }
+  };
+  pickup(-r.thetaL, r.readL, cw[0]);
+  pickup(r.theta, r.readR, cw[1]);
+  int k = 0;
   for (int i = 0; i < n; i++) {
     const model::ProbeLine &pl = raw[i];
-    const model::ProbeLine *ql = nullptr;
-    if (off) { // (by its name: in step with raw, but found again if not)
-      if (j < nL && rawL[j].key == pl.key) ql = &rawL[j++];
-      else for (int m = 0; m < nL; m++) if (rawL[m].key == pl.key) { ql = &rawL[m]; j = m + 1; break; }
-    }
     const double f = toHz * pl.w;
     if (!(f >= 1 && f < fmax)) continue;
     const double kappa = std::exp(-std::pow(2 * PI * f * r.tau, 2));
-    const std::complex<double> xa(pl.xar, pl.xai), xe(pl.xer, pl.xei);
     Line &L = out[k++];
     L.key = pl.key; L.f = f; L.w = pl.w; L.pa = pl.pa; L.pe = pl.pe;
     L.d = kappa * (pl.pa - pl.pe);
-    L.cL = !off ? std::complex<double>(L.d) // at the source: 2d sin ωt
-         : ql ? kappa * (std::complex<double>(ql->xar, ql->xai) - std::complex<double>(ql->xer, -ql->xei)) // conj(conj(xa) − xe) at θ_L
-              : std::complex<double>(0);
-    L.cR = kappa * (std::conj(xa) - xe); // θ round the ring: Σ_s Pa_s sin(ωt − sθ) − Σ_s Pe_s sin(ωt + sθ)
+    L.cL = kappa * cw[0][i];
+    L.cR = kappa * cw[1][i];
     L.gamma = std::max(pl.w / r.dNote, 0.5) * LN1000 / r.t60;
   }
   // and only the lines within 80 dB of the strongest, as a bass would ring them: each line's answer to

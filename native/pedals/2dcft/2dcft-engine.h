@@ -32,6 +32,7 @@ struct Ring {
   double rotation = 0;              // Ω, a fraction of v
   double theta = 0;                 // the right pickup's angle from the source (radians), one way round
   double thetaL = 0;                // the left's, the other way round (0: at the source)
+  int readL = 0, readR = 0;         // what each pickup reads: O, ∂ₜO, ∂_θO, ∂O or ∂̄O
   double tau = 0;                   // the contact time (s)
   double t60 = 2;                   // the note's line's ring time (s)
   double hOverK = 0;                // h f_note / (k Δ_note) in nK: the temperature at β = 1
