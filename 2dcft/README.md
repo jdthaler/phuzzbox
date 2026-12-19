@@ -371,7 +371,8 @@ notes it is sized to), the hot rotor to 34.5 nK, and the ring fixed on the open 
 
 ## Solving it
 
-The model of the ring is Forte's, in C++ (`2dcft-model.cpp` and its tables), and the engine asks it
+The model of the ring is the one Forte's 2d CFTs play, in C++ (`2dcft-model.cpp` and its tables, in
+the 2D CFT model both build from), and the engine asks it
 for 512 lines below 0.45 of the sample rate. It keeps those within 80 dB of the strongest as a bass
 would ring them (each line's answer to a sine, |c|/γ, weighed by a spectrum falling as 1/f² above
 200 Hz), the loudest 96 of them, and runs each as a one-pole complex resonator, the source held
@@ -496,8 +497,10 @@ so with blunt bands a quiet note far above a loud one is lost rather than warbli
   Rational lock, after Forte's.
 * `src/2dcft-main.js`: the page's views; `src/2dcft-tour.js`: the tour; `src/2dcft-schematics.js`:
   the diagram above.
-* `native/pedals/2dcft/2dcft-model.h`, `2dcft-model.cpp`, `2dcft-minimal.*`, `2dcft-rational.*`,
-  `2dcft-fft.*`: Forte's model of the ring: the catalog, partition functions, ensembles and lines.
+* The 2D CFT model (`2dcft-model.*`, `2dcft-minimal.*`, `2dcft-rational.*`, `2dcft-fft.*`,
+  `2dcft-fdlibm.*`), shared with Forte's 2d CFTs and fetched at the commit
+  `native/cmake/dependencies.cmake` pins: the catalog, partition functions, ensembles and lines,
+  with its own tests of them.
 * `native/pedals/2dcft/2dcft-tracker.h`: the onsets and YIN; `2dcft-bands.h`: the bands and their
   rings, for Every frequency.
 * `native/pedals/2dcft/2dcft-engine.h`, `2dcft-engine.cpp`: the theory the controls name, the
