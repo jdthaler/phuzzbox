@@ -33,13 +33,15 @@ Then the Rational lock, from Forte: at 8 it holds the ring on R² = 2, a rationa
 At R = 3, cold, the ring sounds the note; warm, the odd ladder 3, 5, 7 … times the note fills in. A ring on every note is driven at its lightest line by every note: on the riff this one warms to 34.5 nK, and cools into its bath when you stop.`,
   },
   {
-    title: 'The missing fundamental',
-    views: ['The lines', 'Spectrum'],
+    title: 'The missing fundamental, and momentum',
+    views: ['The ring', 'The lines'],
     preset: 'Energy density',
-    play: [note('E1', { dur: 2, vel: 0.9 }), riff({ at: 2.5 })],
+    play: [note('E1', { dur: 2, vel: 0.9 }), { at: 2.5, set: { coupling: 0.05, rotation: 0.5, angle: 0, ropc: 'tmt' } }, note('E1', { at: 2.7, dur: 2, vel: 0.9 }), note('A1', { at: 5, dur: 2, vel: 0.9 })],
     text: `Drive the energy density, T + T̄, and its lines come from the Virasoro algebra: χ″ = 2(2k⟨h⟩ + c(k³ − k)/12) at k times a single wave round the ring.
 
-Cold, the k = 1 line vanishes. With the Octave at −1 the ring is sized an octave under the note you play: its lines are the note, 1.5 and 2 times it …, the ring's own note missing, and as the ring warms the octave under comes in.`,
+Cold, the k = 1 line vanishes. With the Octave at −1 the ring is sized an octave under the note you play: its lines are the note, 1.5 and 2 times it …, the ring's own note missing, and as the ring warms the octave under comes in.
+
+Each pickup can read an operator of its own. At 2.5 s the right reads T − T̄, the momentum density, at the source beside the left: it hears what the two share, the left movers' lines less the right movers'. The ring now turns at half the speed of its waves, so as your bass warms it the left movers run hotter, and the momentum comes in; on a ring that does not turn it would be silent.`,
   },
   {
     title: 'Spin between your ears',
@@ -59,6 +61,15 @@ At 5 s the pickups come together at the source, and the sound is mono. Drag eith
     text: `Below c = 1 every theory is a minimal model. The Ising model's spin field (Δ = ⅛) sounds the note, then 9 and 17 times it; the three-state Potts model's, 1, 8.5, 16 and 23.5 times it.
 
 Past c = 1 nothing is classified, and the Family list has the known theories, as Forte's does: here the ℤ₅ parafermions, at c = 8/7 the lowest theory known above 1.`,
+  },
+  {
+    title: 'A ring for every frequency',
+    views: ['The ring', 'The lines', 'Spectrum'],
+    preset: 'A ring for every frequency',
+    play: [note('E1', { dur: 2, vel: 0.9 }), note('B1', { dur: 2, vel: 0.9 }), run('A1 B1 C#2 E2', { at: 2.5, step: 0.5, vel: 0.85 }), note('E2', { at: 5, dur: 2, vel: 0.9 })],
+    text: `With Ring size on Every frequency no note is found. The bass is split into half-octave bands, and each band has a ring of its own, sized to the frequency sounding in it and struck as hard as it is loud: 29 ms to answer at 41 Hz, 7 ms at 165 Hz.
+
+So the open E and the B above ring two rings at once, and each note's partials ring rings of their own: the sound is denser than one ring's. **The lines** shows every band's ring ringing.`,
   },
   {
     title: 'A ring of its own size',
