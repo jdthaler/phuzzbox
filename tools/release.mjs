@@ -130,7 +130,7 @@ const git = (...a) => execFileSync('git', a, { cwd: R, stdio: ['ignore', 'pipe',
 // The version a commit gives each component.
 export function versionsAt(ref) {
   const reg = git('show', `${ref}:shared/registry.js`), out = { PhuzzBox: reg.match(/PHUZZBOX_VERSION = '([^']*)'/)?.[1] };
-  for (const m of reg.matchAll(/\bid: '([^']+)', name: '((?:[^'\\]|\\.)+)'[^\n]*?\bversion: '([^']*)'/g)) out[m[2].replace(/\\(.)/g, '$1')] = m[3];
+  for (const m of reg.matchAll(/\bid: '([^']+)',[^\n]*?\bname: '((?:[^'\\]|\\.)+)'[^\n]*?\bversion: '([^']*)'/g)) out[m[2].replace(/\\(.)/g, '$1')] = m[3];
   return out;
 }
 const notesAt = (ref) => { try { return git('ls-tree', '--name-only', `${ref}:changes`).split('\n').filter((f) => f.endsWith('.md') && f !== 'README.md'); } catch { return []; } };
