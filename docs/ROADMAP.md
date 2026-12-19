@@ -246,7 +246,15 @@ same C++. The full write-up is the [PhuzzBox plan](https://claude.ai/artifact/A2
    holding Strike × A² quanta in the thermal state with that mean energy; it cools while held, is
    damped on release, and a slide resizes it adiabatically. Up to three rings sound at once. Tested
    against the circle's and the Ising model's states enumerated afresh, Σa²/2 = E, the tracker on
-   tones and the test bass, and the ring's level against the sine that struck it.
+   tones and the test bass, and the ring's level against the sine that struck it. Released together
+   2026-12-14 (PhuzzBox 0.7.0). Then (Jesse, 2026-12-19: "Conformal Ring sounds better and is more
+   responsive, but I like that Thermal ring tracks the base frequency") the two became one
+   **Conformal Ring**, in `2dcft/` as Forte's is: the Conformal Ring's Kubo response, its ring sized
+   to each note by the Thermal Ring's tracker (snapped at a new note, gliding between, the states'
+   occupations kept), with Forte's families of theories (all 161 the model has: every c < 1 minimal
+   model, every c = 1 theory, the known ones past c = 1, by family) and its Rational lock, and Forte's
+   fix for a fast-turning ring under a flux. The Thermal Ring's struck spectrum is gone; its C++
+   namespace stays `cft` (registry `plugin.ns`), as a slug starting with a digit is no identifier.
 
 ## The standalone app
 
