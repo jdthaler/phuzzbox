@@ -41,3 +41,9 @@ if (PHUZZ_PLUGINS)
   set(CLAP_WRAPPER_BUILD_STANDALONE ON CACHE BOOL "" FORCE)
   add_subdirectory(${clapwrapper_SOURCE_DIR} ${CMAKE_BINARY_DIR}/clap-wrapper EXCLUDE_FROM_ALL)
 endif()
+
+# The 2D CFT model (MIT), shared with Forte's 2d CFTs: the Conformal Ring's catalog, ring and probes
+# (native/pedals/2dcft). Its own repository's tests check it; set FETCHCONTENT_SOURCE_DIR_CFT to a
+# checkout to work on it and the pedal at once.
+phuzz_fetch(cft https://github.com/jdthaler/2dcft b8dffc2aaec1f3efe1e3b698652075951950669d)
+add_subdirectory(${cft_SOURCE_DIR} ${CMAKE_BINARY_DIR}/cft EXCLUDE_FROM_ALL)
