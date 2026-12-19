@@ -18,6 +18,14 @@ export function defaults(groups) {
   return P;
 }
 
+// A preset's whole setting: every parameter from base (the defaults), but the ones the descriptor's
+// `keep` lists, which stay as they are in current, then the preset's own values over them. So a preset
+// sets every knob, not only the ones it names.
+export function presetOf(PEDAL, name, base, current = {}) {
+  const keep = Object.fromEntries((PEDAL.keep ?? []).filter((id) => id in current).map((id) => [id, current[id]]));
+  return { ...base, ...keep, ...(PEDAL.presets?.[name] ?? {}) };
+}
+
 export function fmt(p, v) {
   if (p.type === 'select') return p.options.find(([x]) => x === v)?.[1] ?? String(v);
   if (p.type === 'checkbox') return v ? 'on' : 'off';

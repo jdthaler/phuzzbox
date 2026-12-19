@@ -929,6 +929,14 @@ function defaults(groups) {
   return P;
 }
 
+// A preset's whole setting: every parameter from base (the defaults), but the ones the descriptor's
+// `keep` lists, which stay as they are in current, then the preset's own values over them. So a preset
+// sets every knob, not only the ones it names.
+function presetOf(PEDAL, name, base, current = {}) {
+  const keep = Object.fromEntries((PEDAL.keep ?? []).filter((id) => id in current).map((id) => [id, current[id]]));
+  return { ...base, ...keep, ...(PEDAL.presets?.[name] ?? {}) };
+}
+
 function fmt(p, v) {
   if (p.type === 'select') return p.options.find(([x]) => x === v)?.[1] ?? String(v);
   if (p.type === 'checkbox') return v ? 'on' : 'off';
@@ -967,7 +975,7 @@ function fromUnit(p, x) {
   return Math.min(p.max, Math.max(p.min, v));
 }
 
-return { params, defaults, fmt, nativeValue, fromNative, toUnit, fromUnit };
+return { params, defaults, presetOf, fmt, nativeValue, fromNative, toUnit, fromUnit };
 })();
 
 // ---- shared/tuner.js
@@ -4094,8 +4102,8 @@ const size = [
     hint: 'How fast the ring follows the bass\'s pitch between notes, as it slides or bends: the time it takes to go most of the way (1 − 1/e). A new note snaps it at once. As it is resized slowly its states keep their occupations, so its energy and temperature in quanta of its note stay.' },
   { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: SIZED,
     hint: 'How loud the bass must be for the ring to follow it, in decibels of a volt (with Every frequency, how loud a band must be): quieter, as a note dies away, the ring keeps the size it had.' },
-  { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1,
-    hint: 'The ring\'s size, as the frequency its operator\'s note sounds at, when fixed (and before the first note when following): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
+  { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1, showIf: (P) => P.size === 'fixed',
+    hint: 'The ring\'s size with Ring size on Fixed, as the frequency its operator\'s note sounds at (following your bass, or with Every frequency, the bass sizes the ring, and this is only where it starts before the first note): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
 ];
 
 const operator = [
@@ -4966,7 +4974,7 @@ return { PEDAL };
 
 // ---- native/app/app.js
 const __m0 = (() => {
-const { params, defaults, fmt, toUnit, fromUnit, nativeValue, fromNative } = __m1;
+const { params, defaults, presetOf, fmt, toUnit, fromUnit, nativeValue, fromNative } = __m1;
 const { Tuner, OPEN_STRINGS } = __m2;
 const { INTERFACES, byInterface, fullScaleVolts } = __m3;
 const { midiPanel } = __m4;
@@ -5318,7 +5326,7 @@ async function main(info, carry = {}) {
   function applyPreset(name) {
     const keep = Object.fromEntries((PEDAL.keep ?? []).map((id) => [id, P[id]]));
     if (name === '__defaults') Object.assign(P, defaults(PEDAL.groups), keep);
-    else Object.assign(P, PEDAL.presets[name]);
+    else Object.assign(P, presetOf(PEDAL, name, defaults(PEDAL.groups), P));
     for (const p of all) send(p);
     saveParams();
     refresh();

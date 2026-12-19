@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { check, done } from './harness.mjs';
 import { PEDALS, SECTIONS } from '../shared/registry.js';
 import { renderMarkdown } from '../shared/markdown.js';
-import { params } from '../shared/params.js';
+import { params, defaults, presetOf } from '../shared/params.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ready = PEDALS.filter((p) => p.ready);
@@ -29,6 +29,12 @@ for (const p of ready) {
   check(PEDAL.id === p.id && PEDAL.name === p.name, `${p.name}: the descriptor and the registry agree`);
   check(ps.every((q) => q.type || (q.unit !== undefined && q.min < q.max && q.def >= q.min && q.def <= q.max)), `${p.name}: every knob has a unit and a default inside its range`);
   check(ps.every((q) => q.hint), `${p.name}: every control explains itself`);
+  { // a preset sets every knob: picked after any other setting, it sounds the same
+    const D = defaults(PEDAL.groups), names = Object.keys(PEDAL.presets ?? {});
+    const odd = Object.fromEntries(ps.map((q) => [q.id, q.type === 'select' ? q.options.at(-1)[0] : q.type ? !q.def : q.max]));
+    check(names.every((n) => { const a = presetOf(PEDAL, n, D, odd), b = presetOf(PEDAL, n, D, D); return ps.every((q) => (PEDAL.keep ?? []).includes(q.id) || a[q.id] === b[q.id]); }),
+      `${p.name}: each preset sets every knob (but those it keeps), whatever was set before`);
+  }
   const perform = ps.filter((q) => q.perform).length;
   check(perform >= 1 && perform <= 5, `${p.name}: one to five knobs on the pedal's face`, `${perform}`);
 }

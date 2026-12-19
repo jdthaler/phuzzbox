@@ -54,8 +54,8 @@ const size = [
     hint: 'How fast the ring follows the bass\'s pitch between notes, as it slides or bends: the time it takes to go most of the way (1 − 1/e). A new note snaps it at once. As it is resized slowly its states keep their occupations, so its energy and temperature in quanta of its note stay.' },
   { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: SIZED,
     hint: 'How loud the bass must be for the ring to follow it, in decibels of a volt (with Every frequency, how loud a band must be): quieter, as a note dies away, the ring keeps the size it had.' },
-  { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1,
-    hint: 'The ring\'s size, as the frequency its operator\'s note sounds at, when fixed (and before the first note when following): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
+  { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1, showIf: (P) => P.size === 'fixed',
+    hint: 'The ring\'s size with Ring size on Fixed, as the frequency its operator\'s note sounds at (following your bass, or with Every frequency, the bass sizes the ring, and this is only where it starts before the first note): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
 ];
 
 const operator = [
