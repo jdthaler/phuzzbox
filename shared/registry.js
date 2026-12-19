@@ -187,7 +187,7 @@ export const PEDALS = [
     blurb: 'Your bass rides past you on a straight road, again and again, heard at its retarded time: the pitch falls as it goes, and past Mach 1 it arrives as a boom, half of it backwards.',
   },
   {
-    id: '2dcft', section: 'quantum', name: 'Conformal Ring', version: '0.6.0', ready: true, plugin: { code: 'CFTr', ns: 'cft' }, enclosure: ['#1b1036', '#c9f2e4'],
+    id: '2dcft', section: 'quantum', name: 'Conformal Ring', version: '0.7.0', ready: true, plugin: { code: 'CFTr', ns: 'cft' }, enclosure: ['#1b1036', '#c9f2e4'],
     after: 'the ring of a two-dimensional conformal field theory, after the 2d CFTs of Forte',
     blurb: 'Your bass is a source for an operator on a ring of a conformal field theory, sized to each note you play: the ring answers at its own states, in stereo by their spin, and the work you do on it heats it, so harder playing sounds new lines.',
   },
