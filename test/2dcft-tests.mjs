@@ -24,7 +24,7 @@ const W = (over) => ({ ...D, ...over });
 const wet = (over) => W({ dry: 0, mix: 1, ...over });
 const N = Effect.native(D).length;
 const rel = (a, b) => Math.abs(a / b - 1);
-const PHI = (1 + Math.sqrt(5)) / 2;
+const PHI = (1 + Math.sqrt(5)) / 2, LN1000_ = Math.log(1000);
 const H_OVER_K = 6.62607015e-34 / 1.380649e-23; // K·s, both constants exact in the SI
 
 function linesOf(P, beta = 0, fmax = 21600, prune = false) {
@@ -179,6 +179,90 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
     const src = linesOf(W({ probe: 'primary', pm: 1, pn: 1, angle: 0, langle: 0 })).lines;
     check(src.every((l) => l.cL[0] === l.cR[0] && l.cL[1] === l.cR[1] && l.cL[1] === 0), 'both pickups at 0°: one pickup, at the source');
   }
+  // what the pickups read: a descendant is the correlator differentiated at the pickup. The vertex
+  // operator's note line (a state of h = (m/R + nR)²/4, h̄ = (m/R − nR)²/4, spin mn = 1, from the
+  // vacuum) comes in by ω (∂ₜ: Δ), its spin (∂_θ), h (∂) and h̄ (∂̄), each over Δ; and ∂ + ∂̄ = ∂ₜ
+  {
+    const V = (rd) => linesOf(W({ probe: 'primary', pm: 1, pn: 1, radius: PHI, angle: 70, lread: rd, rread: rd })).lines;
+    const h = (1 / PHI + PHI) ** 2 / 4, hb = (1 / PHI - PHI) ** 2 / 4, D0 = h + hb;
+    const o = V('o'), t = V('dt'), th = V('dth'), d = V('d'), db = V('db');
+    const ratio = (a) => absC(a[0].cR) / absC(o[0].cR);
+    check(rel(ratio(t), 1) < 1e-9 && rel(ratio(th), 1 / D0) < 1e-6 && rel(ratio(d), h / D0) < 1e-6 && rel(ratio(db), hb / D0) < 1e-6,
+      'Left reads and Right reads: the vertex operator\'s note line by ∂ₜ (Δ), ∂_θ (its spin), ∂ (h) and ∂̄ (h̄), each over Δ: ∂O hears it 5 times louder than ∂̄O', `${ratio(d).toFixed(4)} and ${ratio(db).toFixed(4)}`);
+    const sum = Math.max(...t.map((l, i) => Math.hypot(d[i].cR[0] + db[i].cR[0] - l.cR[0], d[i].cR[1] + db[i].cR[1] - l.cR[1]) / (absC(l.cR) + 1e-9)),
+      ...t.map((l, i) => Math.hypot(d[i].cL[0] + db[i].cL[0] - l.cL[0], d[i].cL[1] + db[i].cL[1] - l.cL[1]) / (absC(l.cL) + 1e-9)));
+    check(sum < 1e-6, '∂ + ∂̄ = ∂ₜ, line by line, at both pickups', `worst ${sum.toExponential(1)}`);
+    const sc = linesOf(W({ radius: PHI, lread: 'dth' })).lines;
+    check(sc.every((l) => absC(l.cL) < 1e-6 * (absC(l.cR) + 1)), 'a scalar\'s lines read by ∂_θ at the source: silent (each state of spin s has its mirror of −s)');
+  }
+  // an operator of each pickup's own, with T + T̄ at the source. Against the Virasoro algebra: a line of
+  // T at level k has weight ⟨[L_k, L_−k]⟩ = 2k⟨h⟩ + c(k³ − k)/12 (W, and W̄ of T̄'s with ⟨h̄⟩), from the
+  // model's ⟨h⟩ and ⟨h̄⟩ of its partition function; the lines are the model's, from the spectrum
+  {
+    const E = (over) => W({ size: 'fixed', theory: 'allOne', one: 'circle', probe: 'energy', contact: 2e-5, radius: PHI, angle: 0, langle: 0, ...over });
+    const Wk = (k, h, c) => 2 * k * h + c * (k ** 3 - k) / 12;
+    let worst = 0, worstAng = 0;
+    for (const [P, beta, c] of [[E({ rotation: 0.4 }), 0.5, 1], [E({ rotation: -0.6, radius: 2.5 }), 0.3, 1], [E({ theory: 'allBelow', below: 'A3', rotation: 0.3 }), 0.4, 0.5], [E({ theory: 'allBelow', below: 'A4', rotation: 0.3 }), 0.4, 0.7]]) {
+      const m = meanOf(P, beta), same = linesOf(P, beta).lines.slice(0, 8);
+      const key = P.theory === 'allOne' ? ['lopc', 'ropc'] : P.below === 'A3' ? ['lopi', 'ropi'] : ['lop', 'rop'];
+      const ears = linesOf({ ...P, [key[0]]: 'tmt', [key[1]]: 't' }, beta).lines;
+      const at90 = linesOf({ ...P, angle: 90 }, beta).lines;
+      same.forEach((l, i) => {
+        const k = l.w, wl = Wk(k, m.h, c), wr = Wk(k, m.hb, c), kap = kappa(l.f, 2e-5);
+        worst = Math.max(worst, Math.abs(ears[i].cL[0] / l.cL[0] - (wl - wr) / (wl + wr)), Math.abs(ears[i].cR[0] / l.cR[0] - Math.SQRT2 * wl / (wl + wr)), rel(l.cL[0], kap * (wl + wr)));
+        // and 90° round, the two halves turned opposite ways: |c|² = W² + W̄² + 2WW̄ cos 2kθ
+        worstAng = Math.max(worstAng, rel(absC(at90[i].cR), kap * Math.sqrt(wl * wl + wr * wr + 2 * wl * wr * Math.cos(Math.PI * k))));
+      });
+    }
+    check(worst < 1e-4, 'Left operator and Right operator: T − T̄ and T at the source hear (W − W̄)/(W + W̄) and √2 W/(W + W̄) of each line of T + T̄, from the Virasoro algebra (the circle turning either way, the Ising and tricritical Ising models)', `worst ${worst.toExponential(1)}`);
+    check(worstAng < 1e-4, 'a warm ring 90° round: each line of T + T̄ is T\'s and T̄\'s turned opposite ways, |c|² = W² + W̄² + 2WW̄ cos 2kθ (the ring giving back turned as it takes)', `worst ${worstAng.toExponential(1)}`);
+    const still = linesOf({ ...E({ theory: 'allBelow', below: 'A4' }), lop: 'tmt' }, 0.5).lines;
+    check(still.every((l) => absC(l.cL) < 1e-9 * (absC(l.cR) + 1)), 'T − T̄ at the source of a ring that does not turn: silent (left and right movers alike); Rotation brings it in (above)');
+    // the modulus: a line of T at level k by k⟨p_L p_R⟩, and ⟨p_L p_R⟩ = ⟨m²/R² − n²R²⟩/2 = (1/2β) ∂ ln Z/∂ ln R
+    // (the oscillators' share of Z does not depend on R), from the model's Z by its theta functions
+    let worstM = 0;
+    for (const R of [1.3, 2, 3]) for (const beta of [1, 3]) {
+      const P = E({ radius: R }), same = linesOf(P, beta).lines, mod = linesOf({ ...P, lopc: 'mod' }, beta).lines, m = meanOf(P, beta);
+      const e = 1e-5, lz = (r) => Math.log(meanOf({ ...P, radius: r }, beta).Z), plpr = (lz(R * Math.exp(e)) - lz(R * Math.exp(-e))) / (2 * e) / (2 * beta);
+      same.slice(0, 6).forEach((l, i) => { const k = l.w; worstM = Math.max(worstM, rel(mod[i].cL[0] / l.cL[0], 2 * k * plpr / (2 * Wk(k, m.h, 1)))); });
+    }
+    check(worstM < 1e-4, 'the modulus ∂X∂̄X hears a line of T at level k by k⟨p_L p_R⟩, ⟨p_L p_R⟩ = (1/2β) ∂ ln Z/∂ ln R from the partition function (R = 1.3, 2 and 3; warm and hot)', `worst ${worstM.toExponential(1)}`);
+    const silent = (P, beta, op) => { const a = linesOf({ ...P, lopc: op, ropc: op }, beta).lines, b = linesOf(P, beta).lines; return a.every((l, i) => absC(l.cL) < 1e-9 * absC(b[i].cL) + 1e-12); };
+    check(silent(E({ radius: 1 }), 1, 'mod') && silent(E({ radius: 2 }), 0, 'mod'), 'the modulus is silent at the self-dual radius R = 1, and on a cold ring');
+    check(silent(E({ radius: 2, rotation: 0.5 }), 1, 'j') && silent(E({ radius: 2 }), 1, 'jb'), 'the currents ∂X and ∂̄X are silent without a Flux (turning or not)');
+    {
+      const P = E({ radius: 2, flux: 0.3 }), same = linesOf(P, 0).lines, mod = linesOf({ ...P, lopc: 'mod', ropc: 'j' }, 0).lines;
+      const pl = 0.3 / 2 / Math.SQRT2; // the ground state's p_L = p_R = Φ/(R√2), and W = W̄ = 2kh = p_L² at k = 1 (h = p_L²/2)
+      check(same[0].w === 1 && rel(mod[0].cL[0], same[0].cL[0]) < 1e-6 && rel(same[0].cL[0], kappa(same[0].f, 2e-5) * 2 * pl * pl) < 1e-6,
+        'with a Flux, the modulus and the currents sound on a cold ring: at k = 1, ⟨[a_1 p_R, L_−1]⟩ = p_L p_R = 2h = W, the modulus hears all of T\'s line');
+      check(mod.slice(0, 4).every((l, i) => rel(absC(l.cR) / kappa(l.f, 2e-5), (i + 1) * absC(mod[0].cR) / kappa(mod[0].f, 2e-5)) < 1e-6), '∂X with a Flux, cold: k p_L at level k, its lines rising as k', mod.slice(0, 4).map((l) => absC(l.cR).toFixed(4)).join(', '));
+    }
+    // the Ising model's ε at an ear: a line of T at level k heard by ⟨[L_k, ε]⟩ = k h_ε ⟨ε⟩, through the σ
+    // states. Against Virasoro by hand: only the σ module holds ε (C_σεσ = ½), its level-1 states L_−1σ
+    // hold ⟨L_1 ε L_−1⟩/2h_σ = C_σεσ (1 + h_ε(h_ε − 1)/2h_σ) = −C_σεσ, so ⟨ε⟩ Z = ½ (q q̄)^(1/24) (1 − q − q̄ + …),
+    // with Z from the Ising characters (their products); q = e^(−β(1 − Ω)), q̄ = e^(−β(1 + Ω))
+    {
+      const I = (over) => E({ theory: 'minimal', series: 'A', m: 3, ...over });
+      const prod = (q, f) => { let p = 1; for (let n = 1; n < 400; n++) p *= f(n, q); return p; };
+      const chars = (q) => { const a = prod(q, (n) => 1 + q ** (n - 0.5)), b = prod(q, (n) => 1 - q ** (n - 0.5)), c = prod(q, (n) => 1 + q ** n), u = q ** (-1 / 48);
+        return [u * (a + b) / 2, u * (a - b) / 2, q ** (1 / 16 - 1 / 48) * c]; };
+      const epsOf = (P, beta) => { // ⟨ε⟩ as the ear hears it: its line over T + T̄'s is √c k ⟨ε⟩/(W + W̄)
+        const same = linesOf(P, beta).lines, e = linesOf({ ...P, lopi: 'eps' }, beta).lines, m = meanOf(P, beta), l = same.find((x) => x.w === 2), k = 2;
+        const i = same.indexOf(l), W2 = Wk(k, m.h, 0.5) + Wk(k, m.hb, 0.5);
+        return e[i].cL[0] / l.cL[0] * W2 / (Math.sqrt(0.5) * k);
+      };
+      let worstE = 0; const seen = [];
+      for (const [beta, om] of [[10, 0], [10, 0.2]]) {
+        const ql = Math.exp(-beta * (1 - om)), qr = Math.exp(-beta * (1 + om)), cl = chars(ql), cr = chars(qr), Z = cl[0] * cr[0] + cl[1] * cr[1] + cl[2] * cr[2];
+        const want = 0.5 * (ql * qr) ** (1 / 24) * (1 - ql - qr) / Z, got = epsOf(I({ rotation: om }), beta);
+        worstE = Math.max(worstE, rel(got, want)); seen.push(got.toExponential(4));
+      }
+      check(worstE < 1e-5, 'Left operator and Right operator on the Ising model: ε hears a line of T at level k by k h_ε ⟨ε⟩, ⟨ε⟩ through the σ states against the Virasoro algebra to level 1 (C_σεσ = ½)', `⟨ε⟩ ${seen.join(', ')}, worst ${worstE.toExponential(1)}`);
+      const cold = linesOf({ ...I(), lopi: 'eps' }, 0).lines;
+      const warm = epsOf(I(), 2), hot = epsOf(I(), 0.3);
+      check(cold.every((l) => absC(l.cL) === 0) && warm > 0.01 && hot < 1e-4 * warm, 'ε at an ear: silent on a cold ring, sounding as it warms, fading again hot (⟨ε⟩ vanishes in an infinite hot ring)', `⟨ε⟩ ${warm.toFixed(4)} at β = 2, ${hot.toExponential(1)} at β = 0.3`);
+    }
+  }
   const ys = run(S, cosAt(l0.f, 8, 0.1)), LP = linesOf(S, ys.st.beta, 21600, true).lines;
   let worst = 0;
   for (const [y, side, gain] of [[ys.L, 'cL', ys.st.gain], [ys.R, 'cR', ys.st.gainR]]) {
@@ -186,6 +270,49 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
     worst = Math.max(worst, Math.hypot(got[0] - want3[0], got[1] - want3[1]) / absC(want3));
   }
   check(worst < 0.02, 'the engine against Kubo: each pickup\'s answer to a sine is its lines\' sum, the far ones too', `worst ${(100 * worst).toFixed(2)} %`);
+  // Left delay and Right delay: the same answer later, sample for sample. Feedback: the source is the
+  // bass and f times the two delayed pickups' mean, so by the loop's algebra (Black's feedback formula)
+  // a sine X comes back at each pickup as H e^(−iωτ) X/(1 − f (H_L e^(−iωτ_L) + H_R e^(−iωτ_R))/2), H each pickup's Kubo answer
+  {
+    const x = cosAt(l0.f, 8, 0.1), y0 = run(S, x), dl = 0.25, dr = 0.004, y1 = run({ ...S, ldelay: dl, rdelay: dr }, x);
+    const nl = Math.round(dl * fs), nr = Math.round(dr * fs);
+    let err = 0;
+    for (let i = 0; i < x.length; i++) err = Math.max(err, Math.abs(y1.L[i] - (i >= nl ? y0.L[i - nl] : 0)), Math.abs(y1.R[i] - (i >= nr ? y0.R[i - nr] : 0)));
+    check(err < 1e-7, 'Left delay and Right delay: each pickup heard as it was its delay ago, sample for sample', `worst ${err.toExponential(1)} V`);
+    const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c], div = ([a, b], [c, d]) => { const q = c * c + d * d; return [(a * c + b * d) / q, (b * c - a * d) / q]; };
+    const turn = (t) => [Math.cos(-2 * Math.PI * l0.f * t), Math.sin(-2 * Math.PI * l0.f * t)];
+    let worstF = 0;
+    for (const f of [0.5, -0.4]) {
+      const P = { ...S, ldelay: 0.01, rdelay: 0.0035, feedback: f }, y = run(P, x);
+      const HL = mul(answer(LP, l0.f, y.st.gain, 'cL'), turn(Math.round(0.01 * fs) / fs)), HR = mul(answer(LP, l0.f, y.st.gainR, 'cR'), turn(Math.round(0.0035 * fs) / fs));
+      const src = div([0.1, 0], [1 - f * (HL[0] + HR[0]) / 2, -f * (HL[1] + HR[1]) / 2]);
+      for (const [out, H] of [[y.L, HL], [y.R, HR]]) {
+        const got = phasor(out, l0.f, 6, 8), want = mul(H, src);
+        worstF = Math.max(worstF, Math.hypot(got[0] - want[0], got[1] - want[1]) / Math.hypot(...want));
+      }
+    }
+    check(worstF < 0.02, 'Feedback: a sine through the loop, at each pickup H e^(−iωτ) X/(1 − f(H_L e^(−iωτ_L) + H_R e^(−iωτ_R))/2), from the Kubo answers (f = 50 % and −40 %)', `worst ${(100 * worstF).toFixed(2)} %`);
+    // and the return does work on the ring: it heats as the bass alone would not
+    // the return is work done at the source, as the bass's is: the ring with the loop heats exactly as the
+    // ring without it does when the bass is the loop's whole source, x + f (y_L(t − τ_L) + y_R(t − τ_R))/2
+    {
+      const P = { ...S, coupling: 0.05, ldelay: 0.01, rdelay: 0.0035, feedback: 0.6 }, xin = cosAt(l0.f, 3, 0.1), y = run(P, xin);
+      const lv = 10 ** (P.level / 20) * P.mix, nl = Math.round(0.01 * fs), nr = Math.round(0.0035 * fs);
+      // (the pickups' own answers, before their delays: y(t + τ) / (Level × Ring))
+      const src = Float32Array.from(xin, (v, i) => v + 0.6 * ((y.L[i] ?? 0) + (y.R[i] ?? 0)) / 2 / lv);
+      const alone = run({ ...P, feedback: 0, ldelay: 0, rdelay: 0 }, src);
+      check(rel(alone.st.Q, y.st.Q) < 1e-3 && rel(y.st.Q, run({ ...P, feedback: 0 }, xin).st.Q) > 0.02, 'Feedback heats the ring as the bass does: the ring with the loop is the ring driven by the loop\'s whole source, its heat the same', `Q ${y.st.Q.toFixed(4)} and ${alone.st.Q.toFixed(4)}`);
+    }
+    // past the loop's own gain of 1 (the right pickup answers twice a sine near 1 kHz) it sings on by
+    // itself once the bass stops, held by the return's rails
+    const kick = Float32Array.from({ length: 4 * fs }, (_, i) => (i < fs ? 0.3 * Math.cos(2 * Math.PI * 41.2 * i / fs) : 0));
+    const tailRms = (y) => Math.sqrt([...y.L.slice(3 * fs), ...y.R.slice(3 * fs)].reduce((t, v) => t + v * v, 0) / (2 * fs));
+    const wild = run({ ...S, feedback: -0.99, ldelay: 0.05, rdelay: 0.05 }, kick), tame = run({ ...wet({ coupling: 0.05 }), feedback: 0.99, ldelay: 0.05, rdelay: 0.05 }, kick);
+    const top = [...wild.L, ...wild.R].reduce((t, v) => Math.max(t, Math.abs(v)), 0);
+    check([...wild.L, ...wild.R].every(Number.isFinite) && top < 100 && tailRms(wild) > 1e-3, 'Feedback past the loop\'s gain of 1 (a bright contact, the right pickup round the ring): it sings on by itself after the bass stops, held within ±10 V', `${tailRms(wild).toFixed(4)} V rms 2 s after, peak ${top.toFixed(2)} V`);
+    const playRms = Math.sqrt(tame.L.slice(0, fs).reduce((t, v) => t + v * v, 0) / fs);
+    check(tailRms(tame) < 1e-3 * playRms, 'Feedback at the defaults, even at 99 %: the loop stays under 1, every repeat quieter (60 dB down 2 s after the bass stops)', `${(20 * Math.log10(tailRms(tame) / playRms)).toFixed(0)} dB`);
+  }
   // the right pickup, round the ring, hears the far lines turned by their spins, so far less of the
   // contact term than the left at the source: its gain makes it as loud as the left to a bass. Each
   // preset on the riff, both ears within 6 dB (unlevelled, the spinning vertex operator's right was 38 dB down)
@@ -318,7 +445,58 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(fast.every((y) => y.ok && y.L.every(Number.isFinite) && Number.isFinite(y.st.T)), 'a ring turning at ±99 % of v under half a flux quantum: finite');
 }
 
-// 8. the hints
+// 8. a ring for every frequency (Ring size: Every frequency): each half-octave band's ring sized to
+// what sounds in it, its lines at the ring's ratios times that frequency, a sine back at its power
+{
+  const B = (over) => W({ size: 'bands', dry: 0, mix: 1, coupling: 0, ...over });
+  const pw = (y, t0, t1) => { let q = 0; const i0 = Math.round(t0 * fs), i1 = Math.round(t1 * fs); for (let i = i0; i < i1; i++) q += y[i] * y[i]; return q / (i1 - i0); };
+  // its lines, from the ring sized to the note (Fixed): where the sound must be
+  const at = (f, y, over = {}) => {
+    const ls = linesOf(W({ note: f, ...over }), 0, 0.45 * fs, true).lines.filter((l) => l.f < 0.45 * fs);
+    let inLines = 0;
+    for (const l of ls) { const [re, im] = phasor(y, l.f, 1, 2); inLines += (re * re + im * im) / 2; }
+    return inLines / pw(y, 1, 2);
+  };
+  let worstPow = 0, worstAt = 0, worstLines = 1;
+  for (const f of [41.2, 61.7, 87.3, 101.8, 146.8, 300, 700]) {
+    const y = run(B({}), sine(f, fs, 2 * fs, 0.1));
+    const dB = 10 * Math.log10(pw(y.L, 1, 2) / 0.005);
+    if (Math.abs(dB) > Math.abs(worstPow)) { worstPow = dB; worstAt = f; }
+    worstLines = Math.min(worstLines, at(f, y.L));
+  }
+  check(worstLines > 0.97, 'Every frequency: a sine\'s band rings a ring sized to it, at the ring\'s lines times the sine\'s frequency (the lines of the ring at that Ring note hold the sound)', `worst ${(100 * worstLines).toFixed(1)} % of the power`);
+  check(Math.abs(worstPow) < 1.5, 'Every frequency: a sine comes back at its own power, in a band or between two (within 1.5 dB)', `worst ${worstPow.toFixed(2)} dB at ${worstAt} Hz`);
+  // a fifth: both notes ring rings of their own
+  const two = new Float32Array(2 * fs), a = sine(41.2, fs, 2 * fs, 0.1), b = sine(61.7, fs, 2 * fs, 0.1);
+  for (let i = 0; i < two.length; i++) two[i] = a[i] + b[i];
+  const yc = run(B({}), two), lo = linesOf(W({ note: 41.2 }), 0, 4000, true).lines[0], hi = linesOf(W({ note: 61.7 }), 0, 4000, true).lines[0];
+  const amp = (f) => absC(phasor(yc.L, f, 1, 2));
+  check(amp(lo.f) > 0.02 && amp(hi.f) > 0.02 && amp(lo.f * 1.5 + 3) < 0.2 * amp(hi.f), 'Every frequency: two notes at once (an open E and the B above) each ring their own ring', `${(20 * Math.log10(amp(lo.f) / 0.1)).toFixed(1)} and ${(20 * Math.log10(amp(hi.f) / 0.1)).toFixed(1)} dB`);
+  // a slide: the ring slides with it
+  const n = 3 * fs, slide = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) { const t = i / fs, f = t < 1 ? 55 : t < 2 ? 55 * 1.5 ** (t - 1) : 82.5; ph += (2 * Math.PI * f) / fs; slide[i] = 0.1 * Math.sin(ph); }
+  const ys = run(B({ decay: 0.1 }), slide), end = linesOf(W({ note: 82.5 }), 0, 4000, true).lines[0];
+  check(absC(phasor(ys.L, end.f, 2.5, 3)) > 0.5 * Math.sqrt(2 * pw(ys.L, 2.5, 3)), 'Every frequency: a slide from A to E slides the ring with it (its note\'s line where the slide ends)', `${end.f.toFixed(1)} Hz`);
+  // Octave: each band's ring an octave up
+  const yo = run(B({ octave: 1 }), sine(55, fs, 2 * fs, 0.1));
+  check(at(110, yo.L) > 0.97, 'Every frequency, Octave +1: each band\'s ring sized an octave above what sounds in it');
+  // the rings ring on: after the sine, its line falls 60 dB in the Ring time
+  const inp = new Float32Array(4 * fs); inp.set(sine(60, fs, 2 * fs, 0.1)); // (at a band's centre: one ring)
+  const yr = run(B({ decay: 2 }), inp), l0 = linesOf(W({ note: 60 }), 0, 4000, true).lines[0];
+  const g1 = absC(phasor(yr.L, l0.f, 2.1, 2.3)), g2 = absC(phasor(yr.L, l0.f, 3.1, 3.3)), rate = Math.log(g1 / g2);
+  check(rel(rate, LN1000_ / 2) < 0.03, 'Every frequency: after the bass stops each ring rings on, its note\'s line 60 dB down in the Ring time', `${rate.toFixed(3)} per second (want ${(LN1000_ / 2).toFixed(3)})`);
+  // the heat: a ring struck warms; the gate
+  const hot = run(B({ coupling: 1 }), sine(55, fs, 2 * fs, 0.3));
+  check(hot.st.Q > hot.st.Qbath + 0.1 && Number.isFinite(hot.st.T), 'Every frequency: a ring struck takes heat from the bass and warms', `${hot.st.Q.toFixed(2)} quanta`);
+  const gated = run(B({ gate: -20 }), sine(55, fs, fs, 0.01));
+  check(peak(gated.L.subarray(fs / 2)) === 0, 'Every frequency, Gate: a band quieter than it strikes no ring');
+  const mono = run(B({ angle: 0, langle: 0 }), sine(55, fs, fs, 0.1));
+  check(mono.L.every((v, i) => v === mono.R[i]), 'Every frequency: both pickups at the source, mono');
+  check(run(B({}), new Float32Array(fs)).L.every((v) => v === 0), 'Every frequency: silence in, silence out');
+}
+
+// 9. the hints
 {
   check(linesOf(W({})).lines[0].f === 41.2 && linesOf(W({ note: 82.4 })).lines[0].f === 82.4, 'Ring note: the operator\'s note sounds at it, the open E by default');
   const g = linesOf(W({ radius: PHI })).lines;
@@ -345,7 +523,7 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(half.every((v, k) => Math.abs(v - 0.5 * full[k]) < 1e-6) && peak(full) > 1e-4, 'Ring: how much of the ring is mixed in');
 }
 
-// 9. hygiene
+// 10. hygiene
 {
   const r = run(D, sine(41.2, fs, 2 * fs, 0.5));
   check(r.ok && r.L.every(Number.isFinite) && peak(r.L) < 5, 'a loud open E: finite and bounded', `peak ${peak(r.L).toFixed(2)} V`);
@@ -372,17 +550,19 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(!badP.length, 'every preset sets real parameters inside their ranges', badP.join(', '));
 }
 
-// 10. CPU
+// 11. CPU
 if (!CI) {
   const bass = await riff(6);
   for (const [name, P, inp] of [['the default, following the riff', W({ size: 'track' }), bass], ['the ring at the Ring note', D, sine(41.2, fs, 3 * fs, 0.3)],
-    ['the spinning vertex operator, warm', W(PEDAL.presets['Spinning vertex operator']), sine(41.2, fs, 3 * fs, 0.3)]]) {
+    ['the spinning vertex operator, warm', W(PEDAL.presets['Spinning vertex operator']), sine(41.2, fs, 3 * fs, 0.3)],
+    ['every frequency, warm, on the riff', W({ size: 'bands' }), bass]]) {
     const e = new Effect(fs); e.setParams(P);
     const L = new Float32Array(128), R = new Float32Array(128), t0 = performance.now();
     for (let at = 0; at < inp.length; at += 128) e.process(inp.subarray(at, at + 128), L, R);
     const share = (performance.now() - t0) / (1000 * inp.length / fs), lines = state(e).lines;
     e.destroy();
-    check(share < 0.05, `CPU: ${name}, under 5 % of a core (WebAssembly)`, `${(100 * share).toFixed(2)} %, ${lines} lines`);
+    const cap = name.startsWith('every') ? 0.15 : 0.05;
+    check(share < cap, `CPU: ${name}, under ${100 * cap} % of a core (WebAssembly)`, `${(100 * share).toFixed(2)} %, ${lines} lines`);
   }
 }
 

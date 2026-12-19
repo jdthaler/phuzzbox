@@ -11,6 +11,7 @@ const LISTED = (P) => !ON_LINE(P) && !member(P).R; // no radius: the operator a 
 const withSeries = (P) => P.theory === 'minimal' || P.theory === 'ising';
 const withM = (P) => withSeries(P) || P.theory === 'superconformal';
 const TRACKS = (P) => P.size === 'track';
+const SIZED = (P) => P.size !== 'fixed';
 
 const ring = [
   { id: 'theory', label: 'Family', type: 'select', def: 'circle', options: FAMILIES, keys: true,
@@ -45,14 +46,14 @@ const ring = [
 
 // the ring's size: the bass's own note (the Thermal Ring's tracker), or a note of its own
 const size = [
-  { id: 'size', label: 'Ring size', type: 'select', def: 'track', options: [['track', 'Follows your bass'], ['fixed', 'Fixed']],
-    hint: 'Follows your bass: a pitch tracker hears each note you play and sizes the ring so that its operator\'s note is that note, so every note you play rings the ring at its own lines, and a slide slides them. Fixed: the ring keeps the Ring note, and only the notes near its lines ring it.' },
-  { id: 'octave', label: 'Octave', min: -2, max: 2, def: 0, step: 1, unit: 'oct', decimals: 0, perform: true, showIf: TRACKS,
+  { id: 'size', label: 'Ring size', type: 'select', def: 'track', options: [['track', 'Follows your bass'], ['fixed', 'Fixed'], ['bands', 'Every frequency']],
+    hint: 'Follows your bass: a pitch tracker hears each note you play and sizes the ring so that its operator\'s note is that note, so every note you play rings the ring at its own lines, and a slide slides them. Fixed: the ring keeps the Ring note, and only the notes near its lines ring it. Every frequency: no note is found; the bass is split into half-octave bands, and each band has a ring of its own, sized to the frequency sounding in it and struck as hard as it is loud, so chords and a note\'s overtones each ring their own rings.' },
+  { id: 'octave', label: 'Octave', min: -2, max: 2, def: 0, step: 1, unit: 'oct', decimals: 0, perform: true, showIf: SIZED,
     hint: 'Where the ring\'s note sits against the note you play: on it, or one or two octaves up or down (a ring half as big sounds an octave up). Off the note, the note you play falls between the ring\'s lines.' },
   { id: 'glide', label: 'Glide', min: 0.001, max: 0.5, def: 0.02, log: true, unit: 'ms', scale: 1000, decimals: 0, showIf: TRACKS,
     hint: 'How fast the ring follows the bass\'s pitch between notes, as it slides or bends: the time it takes to go most of the way (1 − 1/e). A new note snaps it at once. As it is resized slowly its states keep their occupations, so its energy and temperature in quanta of its note stay.' },
-  { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: TRACKS,
-    hint: 'How loud the bass must be for the tracker to follow it, in decibels of a volt: quieter, as a note dies away, the ring keeps the size it had.' },
+  { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: SIZED,
+    hint: 'How loud the bass must be for the ring to follow it, in decibels of a volt (with Every frequency, how loud a band must be): quieter, as a note dies away, the ring keeps the size it had.' },
   { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1,
     hint: 'The ring\'s size, as the frequency its operator\'s note sounds at, when fixed (and before the first note when following): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
 ];
@@ -82,6 +83,19 @@ const heat = [
     hint: 'How fast the ring turns, as a fraction of the speed of its waves: at the same energy, the waves moving with it run hotter than those moving against it (the left movers at T/(1 − Ω), the right at T/(1 + Ω)), so the lines whose states spin with it grow.' },
 ];
 
+// what a pickup reads: the operator, or one of its first descendants
+const READS = [['o', 'O'], ['dt', '∂ₜO'], ['dth', '∂_θO'], ['d', '∂O'], ['db', '∂̄O']];
+const READ_HINT = (side) => `What the ${side} pickup reads: the operator the bass drives, or a descendant of it, the same answer differentiated there. ∂ₜO weighs each line by its frequency (brighter); ∂_θO by its states' spin (a scalar's lines vanish at the source); ∂O hears only the change in h, the left movers, and ∂̄O only the change in h̄, the right movers: a spinning operator sounds louder at one than the other.`;
+
+// what each pickup's own operator is, with T + T̄ at the source: it hears the lines the two share
+const EARS = [['same', 'T + T̄'], ['tmt', 'T − T̄'], ['t', 'T'], ['tb', 'T̄']];
+const EARS_C = [...EARS, ['mod', '∂X∂̄X'], ['j', '∂X'], ['jb', '∂̄X']];
+const EAR_HINT = (side, circle) => `The operator the ${side} pickup reads, when your bass drives T + T̄: what it hears is Σ (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩, the lines the two operators share. T hears the left movers' lines alone, T̄ the right movers', and T − T̄ (the momentum density) the left movers' less the right's: on a ring that does not turn the two are alike, so T − T̄ is silent at the source, and Rotation brings it in.${circle ? ' The modulus ∂X∂̄X hears a line of T at level k by k⟨p_L p_R⟩, the zero modes\' correlation: silent at the self-dual radius R = 1, where momentum and winding weigh alike, and on a cold ring, unless a Flux holds the ring in a state of momentum (then it sounds cold too). The currents ∂X and ∂̄X hear k⟨p_L⟩ and k⟨p_R⟩: silent without a Flux.' : ''}`;
+const EARS_I = [...EARS, ['eps', 'ε']];
+const EAR_HINT_I = (side) => `The operator the ${side} pickup reads, when your bass drives T + T̄ on the Ising model: what it hears is Σ (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩, the lines the two operators share. T hears the left movers' lines alone, T̄ the right movers', T − T̄ the left movers' less the right's (silent at the source on a ring that does not turn). The energy operator ε hears a line of T at level k by k h_ε ⟨ε⟩ (h_ε = ½): through the σ states, by the OPE coefficient C_σεσ = ½, so it is silent on a cold ring, sounds as the ring warms, and fades again hot.`;
+const ISING = (P) => theoryId(P) === 'A3';
+const EAR_ON = (P) => P.probe === 'energy';
+
 const output = [
   { id: 'decay', label: 'Ring time', min: 0.1, max: 20, def: 2, log: true, unit: 's', decimals: 2, perform: true,
     hint: 'How long the note\'s line rings after the bass stops, to 60 dB down; a line k times higher dies k times faster (a constant Q).' },
@@ -89,6 +103,20 @@ const output = [
     hint: 'How far round the ring the left pickup sits from the source, the other way from the right. At 0° it is at the source and hears the ring\'s quick answer there, which follows your bass closely; away from it the far lines arrive turned by their spins and cancel, so it hears the ring ringing. With both pickups at the same angle they are mirror images: every line as loud in both ears.' },
   { id: 'angle', label: 'Right pickup', min: 0, max: 180, def: 90, unit: '°', decimals: 0,
     hint: 'How far round the ring the right pickup sits from the source: a line of spin s reaches it turned by s × the angle, so the lines whose states spin spread between your ears. Each pickup is levelled for a bass, so both are as loud. With both pickups at 0° they are one, and the sound is mono.' },
+  { id: 'ldelay', label: 'Left delay', min: 0, max: 2, def: 0, unit: 'ms', scale: 1000, decimals: 0,
+    hint: 'How long after the ring answers the left pickup is heard: it reads ⟨O(t − τ)⟩, the ring as it was τ ago. To first order the ring\'s answer does not change in time, so this is the same answer later: a delay, which the Feedback can give back to the source.' },
+  { id: 'rdelay', label: 'Right delay', min: 0, max: 2, def: 0, unit: 'ms', scale: 1000, decimals: 0,
+    hint: 'How long after the ring answers the right pickup is heard: the ring as it was this long ago. A few milliseconds between the ears widens the sound; more is an echo.' },
+  { id: 'feedback', label: 'Feedback', min: -0.99, max: 0.99, def: 0, unit: '%', scale: 100, decimals: 0,
+    hint: 'How much of the two pickups, each as it was its delay ago, is given back to the source beside your bass, in volts for volts: the ring hears itself, and each trip round the loop passes through the ring again, scaled by this, so the repeats ring its lines again and again (negative: inverted). The return is work done on the ring too, so feedback heats it. At the defaults the loop stays under 1, every repeat quieter; where its gain passes 1 (with a bright Contact time a pickup round the ring can answer twice a sine near 1 kHz) it sings on by itself after the bass stops, as a delay pedal\'s does, held within ±10 V. At least a sample late (with Every frequency, 1.3 ms).' },
+  { id: 'lread', label: 'Left reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('left') },
+  { id: 'rread', label: 'Right reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('right') },
+  { id: 'lop', label: 'Left operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P) && !ISING(P), hint: EAR_HINT('left', false) },
+  { id: 'rop', label: 'Right operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P) && !ISING(P), hint: EAR_HINT('right', false) },
+  { id: 'lopi', label: 'Left operator', type: 'select', def: 'same', options: EARS_I, showIf: (P) => EAR_ON(P) && ISING(P), hint: EAR_HINT_I('left') },
+  { id: 'ropi', label: 'Right operator', type: 'select', def: 'same', options: EARS_I, showIf: (P) => EAR_ON(P) && ISING(P), hint: EAR_HINT_I('right') },
+  { id: 'lopc', label: 'Left operator', type: 'select', def: 'same', options: EARS_C, showIf: (P) => EAR_ON(P) && ON_CIRCLE(P), hint: EAR_HINT('left', true) },
+  { id: 'ropc', label: 'Right operator', type: 'select', def: 'same', options: EARS_C, showIf: (P) => EAR_ON(P) && ON_CIRCLE(P), hint: EAR_HINT('right', true) },
   { id: 'mix', label: 'Ring', min: 0, max: 4, def: 2, unit: '%', scale: 100, decimals: 0, perform: true,
     hint: 'How much of the ring is mixed in. At 100 % the ring\'s loudest answer to a sine in a bass\'s range (30 Hz to 1 kHz) is at the sine\'s own level (the pickups\' gain follows the ring as it warms, so heat changes what you hear, not how loud).' },
   { id: 'dry', label: 'Dry', min: 0, max: 1, def: 1, unit: '%', scale: 100, decimals: 0,
@@ -107,18 +135,20 @@ export const GROUPS = [
 
 export const PRESETS = {
   'Golden ring': { theory: 'circle', radius: 1.618, lock: 0, flux: 0, size: 'track', octave: 0, glide: 0.02, gate: -50, note: 41.2, probe: 'lightest', contact: 1.5e-4, coupling: 0.5, cooling: 1.5, bath: 0, rotation: 0, decay: 2, angle: 90, mix: 2, dry: 1, level: -1.0 },
-  'Self-dual point': { theory: 'circle', radius: 1, probe: 'lightest', level: -1.5 },
+  'Self-dual point': { theory: 'circle', radius: 1, probe: 'lightest', level: -2.1 },
   'Rational lock': { theory: 'circle', radius: 1.5, lock: 8, probe: 'lightest', level: -1.1 },
   'Hot rotor': { theory: 'circle', radius: 3, probe: 'lightest', coupling: 1.5, cooling: 3, level: -2.1 },
   'Energy density': { theory: 'circle', probe: 'energy', octave: -1, coupling: 0.01, contact: 1e-4, level: -6.7 },
-  'Spinning vertex operator': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, coupling: 0.1, angle: 120, level: -3.6 },
-  'Turning ring': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, coupling: 0.1, rotation: 0.6, angle: 120, level: -3.8 },
+  'Spinning vertex operator': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, coupling: 0.1, angle: 120, level: -3.9 },
+  'Turning ring': { theory: 'circle', radius: 1.618, probe: 'primary', pm: 1, pn: 1, coupling: 0.1, rotation: 0.6, angle: 120, level: -4.2 },
   'Half a flux quantum': { theory: 'circle', radius: 3, flux: 0.5, probe: 'lightest', coupling: 1.5, level: -2.9 },
   'Ising model': { theory: 'minimal', series: 'A', m: 3, probe: 'lightest', level: -0.5 },
   'Three-state Potts model': { theory: 'minimal', series: 'D', m: 5, probe: 'lightest', level: -0.5 },
   'ℤ₅ parafermions': { theory: 'parafermions', k: 5, probe: 'lightest', level: -0.5 },
+  'Energy and momentum': { theory: 'circle', radius: 1.618, probe: 'energy', octave: -1, coupling: 0.05, contact: 1e-4, rotation: 0.5, angle: 0, langle: 0, lopc: 'same', ropc: 'tmt', level: -7.0 },
   'Icosahedral, warming': { theory: 'isolated', isolated: 'icosahedral', probe: 'energy', coupling: 0.02, level: -4.2 },
-  'Warm bath': { theory: 'circle', radius: 1.618, probe: 'lightest', bath: 8, level: -1.5 },
+  'Warm bath': { theory: 'circle', radius: 1.618, probe: 'lightest', bath: 8, level: -1.8 },
+  'A ring for every frequency': { theory: 'circle', radius: 1.618, size: 'bands', octave: 0, gate: -50, probe: 'lightest', level: -10.8 },
   'Fixed on the open E': { theory: 'circle', radius: 1.618, size: 'fixed', note: 41.2, probe: 'lightest', level: -0.1 },
 };
 export const KEEP = ['level'];
