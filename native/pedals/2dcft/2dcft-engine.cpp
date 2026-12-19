@@ -267,12 +267,19 @@ void Engine::relines() {
   beta = ringBeta(ring, std::min(Q, Q_MAX) * ring.dNote, beta);
   lineBeta = beta; Qlines = Q; sinceLines = 0;
   nLines = ringLines(ring, beta, 0.45 * fs, lines, maxLines, pw);
-  // the pickups' gain, so that the ring's loudest answer to a sine in a bass's range (30 Hz to 1 kHz)
-  // comes back at the sine's own level, whatever the ring's temperature: the answer at ω, at each line
-  // below 1 kHz (where it peaks) and between them, is H(ω) = Σ (c/(γ − i(ωₗ − ω)) − c̄/(γ + i(ωₗ + ω)))/i
-  // over every line, the ones far off as well (their sum is the ring's stiffness, its contact term)
-  double peak = 0;
-  const auto answer = [&](double om) {
+  // the left pickup's gain, so that the ring's loudest answer there to a sine in a bass's range (30 Hz
+  // to 1 kHz) comes back at the sine's own level, whatever the ring's temperature: the answer at ω, at
+  // each line below 1 kHz (where it peaks) and between them, is H(ω) = Σ (c/(γ − i(ωₗ − ω)) − c̄/(γ + i(ωₗ + ω)))/i
+  // over every line, the ones far off as well (their sum is the ring's stiffness, its contact term).
+  // The left pickup, at the source, hears that contact term whole; round the ring the far lines arrive
+  // turned by their spins and mostly cancel, so the right pickup can hear 40 dB less of a bass. Its gain
+  // makes it as loud as the left to a bass: the same power, ∫ |H|² over a bass's spectrum (falling as
+  // 1/f² above 200 Hz), from the answer between the lines (on a sixth-of-an-octave grid) and each
+  // line's own peak (π |c|²/γ)
+  double powL = 0, powR = 0;
+  const auto bass = [](double f) { const double u = 1 + (f / 200) * (f / 200); return 1 / (u * u); };
+  double peakL = 0;
+  const auto answer = [&](double om, double dw) {
     std::complex<double> hL = 0, hR = 0;
     for (int i = 0; i < nLines; i++) {
       const Line &l = lines[i];
@@ -282,13 +289,24 @@ void Engine::relines() {
       hL += l.cL * a - std::conj(l.cL) * b;
       hR += l.cR * a - std::conj(l.cR) * b;
     }
-    peak = std::max(peak, std::max(std::abs(hL), std::abs(hR)));
+    if (dw == 0) peakL = std::max(peakL, std::abs(hL));
+    else { const double w = bass(om / (2 * PI)) * dw; powL += w * std::norm(hL); powR += w * std::norm(hR); }
   };
-  for (int i = 0; i < nLines && lines[i].f < 1000; i++) answer(2 * PI * lines[i].f);
-  for (int k = 0; k < 9; k++) answer(2 * PI * 30 * std::pow(1000.0 / 30, k / 8.0));
-  gainTarget = peak > 0 ? 1 / peak : 0;
-  if (fresh) { gain = gainTarget; fresh = false; }
-  gainStep = (gainTarget - gain) / CHUNK; gainLeft = CHUNK; // (with the lines' weights, over the same chunk)
+  for (int i = 0; i < nLines && lines[i].f < 1000; i++) answer(2 * PI * lines[i].f, 0);
+  for (int k = 0; k < 9; k++) answer(2 * PI * 30 * std::pow(1000.0 / 30, k / 8.0), 0);
+  constexpr int GRID = 31; // (30 Hz to 1 kHz in sixths of an octave)
+  for (int k = 0; k < GRID; k++) { const double om = 2 * PI * 30 * std::pow(1000.0 / 30, (k + 0.5) / GRID); answer(om, om * std::log(1000.0 / 30) / GRID); }
+  for (int i = 0; i < nLines && lines[i].f < 1000; i++) {
+    const Line &l = lines[i];
+    const double w = bass(l.f) * PI / l.gamma;
+    powL += w * std::norm(l.cL); powR += w * std::norm(l.cR);
+  }
+  gainTarget = peakL > 0 ? 1 / peakL : 0;
+  // (a right pickup on a node of every line a bass reaches hears next to nothing: it is lifted at most
+  // 40 dB above the left, so the far lines' rounding errors are never brought up to be heard)
+  gainTargetR = gainTarget * std::min(100.0, powR > 0 ? std::sqrt(powL / powR) : 100.0);
+  if (fresh) { gain = gainTarget; gainR = gainTargetR; fresh = false; }
+  gainStep = (gainTarget - gain) / CHUNK; gainStepR = (gainTargetR - gainR) / CHUNK; gainLeft = CHUNK; // (with the lines' weights, over the same chunk)
 
   // a slot of the line's name first, else one at its frequency (the model names a line one way cold and
   // another warm), else a free one
@@ -378,10 +396,9 @@ void Engine::process(const float *in, float *L, float *R, int n) {
         while (nSlots > 0 && !b.used[nSlots - 1]) nSlots--;
       }
       heat += h;
-      if (gainLeft > 0) { gain += gainStep; if (--gainLeft == 0) gain = gainTarget; }
-      const double g2 = 2 * gain;
-      L[k] = static_cast<float>(lv * (dryMix * x + wetMix * g2 * oL));
-      R[k] = static_cast<float>(lv * (dryMix * x + wetMix * g2 * oR));
+      if (gainLeft > 0) { gain += gainStep; gainR += gainStepR; if (--gainLeft == 0) { gain = gainTarget; gainR = gainTargetR; } }
+      L[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gain * oL));
+      R[k] = static_cast<float>(lv * (dryMix * x + wetMix * 2 * gainR * oR));
     }
     // the work the bass did on the ring this chunk, then the bath's share
     const double dQ = heatScale * heat;
@@ -411,8 +428,8 @@ void Engine::process(const float *in, float *L, float *R, int n) {
       int na = 0;
       for (int s = 0; s < nSlots; s++) {
         if (!b.used[s] || b.leaving[s]) continue;
-        const float c = 0.5f * (std::hypot(b.cLr[s], b.cLi[s]) + std::hypot(b.cRr[s], b.cRi[s]));
-        amps[na++] = {static_cast<float>(2 * gain) * c * std::hypot(b.zr[s], b.zi[s]), b.w[s] / static_cast<float>(2 * PI)};
+        const float c = 0.5f * (static_cast<float>(gain) * std::hypot(b.cLr[s], b.cLi[s]) + static_cast<float>(gainR) * std::hypot(b.cRr[s], b.cRi[s]));
+        amps[na++] = {2 * c * std::hypot(b.zr[s], b.zi[s]), b.w[s] / static_cast<float>(2 * PI)};
       }
       const int top = std::min(na, 45);
       std::partial_sort(amps, amps + top, amps + na, [](const Amp &x, const Amp &y) { return x.a > y.a; });

@@ -77,11 +77,11 @@ class Engine : public phuzzbox::Effect {
   // heat the lines have given it, before the bath took any (for the tests)
   double Q = 0, Qbath = 0, beta = 0, betaBath = 0, power = 0, work = 0;
   double temperature() const { return beta > 0 ? ring.hOverK / beta : 0; }
-  // the lines playing now (at lineBeta), and the pickups' gain: the ring's loudest answer to a sine in a
-  // bass's range (30 Hz to 1 kHz) comes back at the sine's level
+  // the lines playing now (at lineBeta), and each pickup's gain (gain the left's, gainR the right's):
+  // the ring's loudest answer there to a sine in a bass's range (30 Hz to 1 kHz) comes back at the sine's level
   Line lines[LINES];
   int nLines = 0;
-  double lineBeta = 0, gain = 1, gainTarget = 1;
+  double lineBeta = 0, gain = 1, gainTarget = 1, gainR = 1, gainTargetR = 1;
 
  private:
   void relines();
@@ -105,7 +105,7 @@ class Engine : public phuzzbox::Effect {
   int nSlots = 0;     // slots below this may be in use
   int rampLeft = 0;   // samples of the weights' ramp left
   int gainLeft = 0;   // and of the gain's, with them
-  double gainStep = 0;
+  double gainStep = 0, gainStepR = 0;
   bool fresh = true;  // nothing played since the last reset
   double fBank = 0;   // the note the bank's poles are set for
   double fLines = 0;  // and the lines were computed at
