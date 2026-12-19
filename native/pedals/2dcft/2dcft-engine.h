@@ -17,6 +17,7 @@
 #include "2dcft-model.h"
 #include "2dcft-params.h"
 #include "2dcft-tracker.h"
+#include "2dcft-bands.h"
 
 namespace cft {
 
@@ -72,6 +73,10 @@ class Engine : public phuzzbox::Effect {
   Tracker tracker;
   double fTarget = 0;
   bool tracking() const { return P[size] < 0.5; }
+  // or a ring for every frequency (Ring size: Every frequency): the bass in half-octave bands, each
+  // with a ring sized to what sounds in it (2dcft-bands.h)
+  Bands bands;
+  bool everyBand() const { return P[size] > 1.5; }
   double heard() const { return fHeard; } // the note the tracker last heard (Hz, 0: none yet)
   // the heat: the ring's energy in quanta of its note (⟨Δ⟩/Δ_note), the bath's, the ring's β (0: cold)
   // and its temperature in nK; the heat flowing in now (quanta/s, smoothed over 50 ms); in all the
@@ -86,6 +91,9 @@ class Engine : public phuzzbox::Effect {
 
  private:
   void relines();
+  void relinesBands(); // relines for Every frequency: the lines' ratios, for every band's ring
+  void bathBands();    // the bath in quanta of each band's ring's note
+  void processBands(const float *in, float *L, float *R, int m);
   void resize(double f); // the ring at the note f (Hz): the bank's lines moved with it, their states kept
   void follow(const float *in, int m); // the tracker over a chunk of the bass, and the ring's size after it
   double P[kParamCount] = {};

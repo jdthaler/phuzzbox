@@ -14,7 +14,7 @@
   {"id":"radius","kind":"continuous","min":1,"max":8,"step":0,"log":true,"def":1.618},
   {"id":"lock","kind":"continuous","min":0,"max":128,"step":2,"log":false,"def":0},
   {"id":"flux","kind":"continuous","min":0,"max":1,"step":0,"log":false,"def":0},
-  {"id":"size","kind":"choice","options":["track","fixed"],"def":"track"},
+  {"id":"size","kind":"choice","options":["track","fixed","bands"],"def":"track"},
   {"id":"octave","kind":"continuous","min":-2,"max":2,"step":1,"log":false,"def":0},
   {"id":"glide","kind":"continuous","min":0.001,"max":0.5,"step":0,"log":true,"def":0.02},
   {"id":"gate","kind":"continuous","min":-80,"max":-20,"step":0,"log":false,"def":-50},
@@ -49,5 +49,6 @@
   {"name":"ℤ₅ parafermions","values":{"theory":"parafermions","k":5,"probe":"lightest","level":-0.5}},
   {"name":"Icosahedral, warming","values":{"theory":"isolated","isolated":"icosahedral","probe":"energy","coupling":0.02,"level":-4.2}},
   {"name":"Warm bath","values":{"theory":"circle","radius":1.618,"probe":"lightest","bath":8,"level":-1.5}},
+  {"name":"A ring for every frequency","values":{"theory":"circle","radius":1.618,"size":"bands","octave":0,"gate":-50,"probe":"lightest","level":-10.8}},
   {"name":"Fixed on the open E","values":{"theory":"circle","radius":1.618,"size":"fixed","note":41.2,"probe":"lightest","level":-0.1}}
  ]}

@@ -61,6 +61,15 @@ At 5 s the pickups come together at the source, and the sound is mono. Drag eith
 Past c = 1 nothing is classified, and the Family list has the known theories, as Forte's does: here the ℤ₅ parafermions, at c = 8/7 the lowest theory known above 1.`,
   },
   {
+    title: 'A ring for every frequency',
+    views: ['The ring', 'The lines', 'Spectrum'],
+    preset: 'A ring for every frequency',
+    play: [note('E1', { dur: 2, vel: 0.9 }), note('B1', { dur: 2, vel: 0.9 }), run('A1 B1 C#2 E2', { at: 2.5, step: 0.5, vel: 0.85 }), note('E2', { at: 5, dur: 2, vel: 0.9 })],
+    text: `With Ring size on Every frequency no note is found. The bass is split into half-octave bands, and each band has a ring of its own, sized to the frequency sounding in it and struck as hard as it is loud: 29 ms to answer at 41 Hz, 7 ms at 165 Hz.
+
+So the open E and the B above ring two rings at once, and each note's partials ring rings of their own: the sound is denser than one ring's. **The lines** shows every band's ring ringing.`,
+  },
+  {
     title: 'A ring of its own size',
     views: ['The ring', 'The lines'],
     preset: 'Fixed on the open E',

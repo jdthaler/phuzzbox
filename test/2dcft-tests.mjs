@@ -24,7 +24,7 @@ const W = (over) => ({ ...D, ...over });
 const wet = (over) => W({ dry: 0, mix: 1, ...over });
 const N = Effect.native(D).length;
 const rel = (a, b) => Math.abs(a / b - 1);
-const PHI = (1 + Math.sqrt(5)) / 2;
+const PHI = (1 + Math.sqrt(5)) / 2, LN1000_ = Math.log(1000);
 const H_OVER_K = 6.62607015e-34 / 1.380649e-23; // K·s, both constants exact in the SI
 
 function linesOf(P, beta = 0, fmax = 21600, prune = false) {
@@ -318,7 +318,58 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(fast.every((y) => y.ok && y.L.every(Number.isFinite) && Number.isFinite(y.st.T)), 'a ring turning at ±99 % of v under half a flux quantum: finite');
 }
 
-// 8. the hints
+// 8. a ring for every frequency (Ring size: Every frequency): each half-octave band's ring sized to
+// what sounds in it, its lines at the ring's ratios times that frequency, a sine back at its power
+{
+  const B = (over) => W({ size: 'bands', dry: 0, mix: 1, coupling: 0, ...over });
+  const pw = (y, t0, t1) => { let q = 0; const i0 = Math.round(t0 * fs), i1 = Math.round(t1 * fs); for (let i = i0; i < i1; i++) q += y[i] * y[i]; return q / (i1 - i0); };
+  // its lines, from the ring sized to the note (Fixed): where the sound must be
+  const at = (f, y, over = {}) => {
+    const ls = linesOf(W({ note: f, ...over }), 0, 0.45 * fs, true).lines.filter((l) => l.f < 0.45 * fs);
+    let inLines = 0;
+    for (const l of ls) { const [re, im] = phasor(y, l.f, 1, 2); inLines += (re * re + im * im) / 2; }
+    return inLines / pw(y, 1, 2);
+  };
+  let worstPow = 0, worstAt = 0, worstLines = 1;
+  for (const f of [41.2, 61.7, 87.3, 101.8, 146.8, 300, 700]) {
+    const y = run(B({}), sine(f, fs, 2 * fs, 0.1));
+    const dB = 10 * Math.log10(pw(y.L, 1, 2) / 0.005);
+    if (Math.abs(dB) > Math.abs(worstPow)) { worstPow = dB; worstAt = f; }
+    worstLines = Math.min(worstLines, at(f, y.L));
+  }
+  check(worstLines > 0.97, 'Every frequency: a sine\'s band rings a ring sized to it, at the ring\'s lines times the sine\'s frequency (the lines of the ring at that Ring note hold the sound)', `worst ${(100 * worstLines).toFixed(1)} % of the power`);
+  check(Math.abs(worstPow) < 1.5, 'Every frequency: a sine comes back at its own power, in a band or between two (within 1.5 dB)', `worst ${worstPow.toFixed(2)} dB at ${worstAt} Hz`);
+  // a fifth: both notes ring rings of their own
+  const two = new Float32Array(2 * fs), a = sine(41.2, fs, 2 * fs, 0.1), b = sine(61.7, fs, 2 * fs, 0.1);
+  for (let i = 0; i < two.length; i++) two[i] = a[i] + b[i];
+  const yc = run(B({}), two), lo = linesOf(W({ note: 41.2 }), 0, 4000, true).lines[0], hi = linesOf(W({ note: 61.7 }), 0, 4000, true).lines[0];
+  const amp = (f) => absC(phasor(yc.L, f, 1, 2));
+  check(amp(lo.f) > 0.02 && amp(hi.f) > 0.02 && amp(lo.f * 1.5 + 3) < 0.2 * amp(hi.f), 'Every frequency: two notes at once (an open E and the B above) each ring their own ring', `${(20 * Math.log10(amp(lo.f) / 0.1)).toFixed(1)} and ${(20 * Math.log10(amp(hi.f) / 0.1)).toFixed(1)} dB`);
+  // a slide: the ring slides with it
+  const n = 3 * fs, slide = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) { const t = i / fs, f = t < 1 ? 55 : t < 2 ? 55 * 1.5 ** (t - 1) : 82.5; ph += (2 * Math.PI * f) / fs; slide[i] = 0.1 * Math.sin(ph); }
+  const ys = run(B({ decay: 0.1 }), slide), end = linesOf(W({ note: 82.5 }), 0, 4000, true).lines[0];
+  check(absC(phasor(ys.L, end.f, 2.5, 3)) > 0.5 * Math.sqrt(2 * pw(ys.L, 2.5, 3)), 'Every frequency: a slide from A to E slides the ring with it (its note\'s line where the slide ends)', `${end.f.toFixed(1)} Hz`);
+  // Octave: each band's ring an octave up
+  const yo = run(B({ octave: 1 }), sine(55, fs, 2 * fs, 0.1));
+  check(at(110, yo.L) > 0.97, 'Every frequency, Octave +1: each band\'s ring sized an octave above what sounds in it');
+  // the rings ring on: after the sine, its line falls 60 dB in the Ring time
+  const inp = new Float32Array(4 * fs); inp.set(sine(60, fs, 2 * fs, 0.1)); // (at a band's centre: one ring)
+  const yr = run(B({ decay: 2 }), inp), l0 = linesOf(W({ note: 60 }), 0, 4000, true).lines[0];
+  const g1 = absC(phasor(yr.L, l0.f, 2.1, 2.3)), g2 = absC(phasor(yr.L, l0.f, 3.1, 3.3)), rate = Math.log(g1 / g2);
+  check(rel(rate, LN1000_ / 2) < 0.03, 'Every frequency: after the bass stops each ring rings on, its note\'s line 60 dB down in the Ring time', `${rate.toFixed(3)} per second (want ${(LN1000_ / 2).toFixed(3)})`);
+  // the heat: a ring struck warms; the gate
+  const hot = run(B({ coupling: 1 }), sine(55, fs, 2 * fs, 0.3));
+  check(hot.st.Q > hot.st.Qbath + 0.1 && Number.isFinite(hot.st.T), 'Every frequency: a ring struck takes heat from the bass and warms', `${hot.st.Q.toFixed(2)} quanta`);
+  const gated = run(B({ gate: -20 }), sine(55, fs, fs, 0.01));
+  check(peak(gated.L.subarray(fs / 2)) === 0, 'Every frequency, Gate: a band quieter than it strikes no ring');
+  const mono = run(B({ angle: 0, langle: 0 }), sine(55, fs, fs, 0.1));
+  check(mono.L.every((v, i) => v === mono.R[i]), 'Every frequency: both pickups at the source, mono');
+  check(run(B({}), new Float32Array(fs)).L.every((v) => v === 0), 'Every frequency: silence in, silence out');
+}
+
+// 9. the hints
 {
   check(linesOf(W({})).lines[0].f === 41.2 && linesOf(W({ note: 82.4 })).lines[0].f === 82.4, 'Ring note: the operator\'s note sounds at it, the open E by default');
   const g = linesOf(W({ radius: PHI })).lines;
@@ -345,7 +396,7 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(half.every((v, k) => Math.abs(v - 0.5 * full[k]) < 1e-6) && peak(full) > 1e-4, 'Ring: how much of the ring is mixed in');
 }
 
-// 9. hygiene
+// 10. hygiene
 {
   const r = run(D, sine(41.2, fs, 2 * fs, 0.5));
   check(r.ok && r.L.every(Number.isFinite) && peak(r.L) < 5, 'a loud open E: finite and bounded', `peak ${peak(r.L).toFixed(2)} V`);
@@ -372,17 +423,19 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   check(!badP.length, 'every preset sets real parameters inside their ranges', badP.join(', '));
 }
 
-// 10. CPU
+// 11. CPU
 if (!CI) {
   const bass = await riff(6);
   for (const [name, P, inp] of [['the default, following the riff', W({ size: 'track' }), bass], ['the ring at the Ring note', D, sine(41.2, fs, 3 * fs, 0.3)],
-    ['the spinning vertex operator, warm', W(PEDAL.presets['Spinning vertex operator']), sine(41.2, fs, 3 * fs, 0.3)]]) {
+    ['the spinning vertex operator, warm', W(PEDAL.presets['Spinning vertex operator']), sine(41.2, fs, 3 * fs, 0.3)],
+    ['every frequency, warm, on the riff', W({ size: 'bands' }), bass]]) {
     const e = new Effect(fs); e.setParams(P);
     const L = new Float32Array(128), R = new Float32Array(128), t0 = performance.now();
     for (let at = 0; at < inp.length; at += 128) e.process(inp.subarray(at, at + 128), L, R);
     const share = (performance.now() - t0) / (1000 * inp.length / fs), lines = state(e).lines;
     e.destroy();
-    check(share < 0.05, `CPU: ${name}, under 5 % of a core (WebAssembly)`, `${(100 * share).toFixed(2)} %, ${lines} lines`);
+    const cap = name.startsWith('every') ? 0.15 : 0.05;
+    check(share < cap, `CPU: ${name}, under ${100 * cap} % of a core (WebAssembly)`, `${(100 * share).toFixed(2)} %, ${lines} lines`);
   }
 }
 

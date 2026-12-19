@@ -52,7 +52,7 @@ inline const char *const aboveChoices[] = {"ℤ₅ parafermions · c = 8/7", "N 
 inline const char *const aboveKeys[] = {"Z5", "N5", "IA4", "W5", "Z6", "N6", "IA5", "ID5", "N7", "Z7", "N8", "C33", "IA6", "ID6", "N9", "IA7", "ID7", "Z8", "N10", "TT", "N11", "IA8", "ID8", "N12", "W6", "IA9", "ID9", "N13", "IA10", "ID10", "N14", "N15", "Z9", "IA11", "ID11", "IE11", "N16", "IA12", "ID12", "IE12", "N17", "N18", "C43", "IA13", "ID13", "N19", "IA14", "ID14", "N20", "IA15", "ID15", "N21", "N22", "IA16", "ID16", "N23", "IA17", "ID17", "IE17", "N24", "N25", "IA18", "ID18", "IE18", "N26", "IA19", "ID19", "N27", "N28", "IA20", "ID20", "N29", "IA21", "ID21", "N30", "IA22", "ID22", "IA23", "ID23", "IA24", "ID24", "IA25", "ID25", "IA26", "ID26", "IA27", "ID27", "IA28", "ID28", "IA29", "ID29", "IE29", "IA30", "ID30", "IE30"};
 inline const char *const isolatedChoices[] = {"Tetrahedral", "Octahedral", "Icosahedral"};
 inline const char *const seriesChoices[] = {"A", "D: from m = 5", "E: m = 11, 12, 17, 18, 29, 30"};
-inline const char *const sizeChoices[] = {"Follows your bass", "Fixed"};
+inline const char *const sizeChoices[] = {"Follows your bass", "Fixed", "Every frequency"};
 inline const char *const probeChoices[] = {"T + T̄", "Modulus", "Lightest", "Primary"};
 
 inline const phuzzbox::ParamInfo kParams[] = {
@@ -70,7 +70,7 @@ inline const phuzzbox::ParamInfo kParams[] = {
   {"radius", "Radius", "The theory", phuzzbox::ParamKind::continuous, 1.0, 8.0, 1.618, 0.0, true, "", 1.0, 3},
   {"lock", "Rational lock", "The theory", phuzzbox::ParamKind::continuous, 0.0, 128.0, 0.0, 2.0, false, "primaries", 1.0, 0},
   {"flux", "Flux", "The theory", phuzzbox::ParamKind::continuous, 0.0, 1.0, 0.0, 0.0, false, "Φ₀", 1.0, 2},
-  {"size", "Ring size", "Ring size", phuzzbox::ParamKind::choice, 0.0, 1.0, 0.0, 0.0, false, "", 1.0, 2, sizeChoices, 2},
+  {"size", "Ring size", "Ring size", phuzzbox::ParamKind::choice, 0.0, 2.0, 0.0, 0.0, false, "", 1.0, 2, sizeChoices, 3},
   {"octave", "Octave", "Ring size", phuzzbox::ParamKind::continuous, -2.0, 2.0, 0.0, 1.0, false, "oct", 1.0, 0},
   {"glide", "Glide", "Ring size", phuzzbox::ParamKind::continuous, 0.001, 0.5, 0.02, 0.0, true, "ms", 1000.0, 0},
   {"gate", "Gate", "Ring size", phuzzbox::ParamKind::continuous, -80.0, -20.0, -50.0, 0.0, false, "dBV", 1.0, 0},
@@ -105,7 +105,8 @@ inline const phuzzbox::PresetValue kPreset9[] = {{0, 3.0}, {5, 1.0}, {6, 5.0}, {
 inline const phuzzbox::PresetValue kPreset10[] = {{0, 7.0}, {7, 5.0}, {19, 2.0}, {33, -0.5}};
 inline const phuzzbox::PresetValue kPreset11[] = {{0, 6.0}, {4, 2.0}, {19, 0.0}, {24, 0.02}, {33, -4.2}};
 inline const phuzzbox::PresetValue kPreset12[] = {{0, 4.0}, {11, 1.618}, {19, 2.0}, {26, 8.0}, {33, -1.5}};
-inline const phuzzbox::PresetValue kPreset13[] = {{0, 4.0}, {11, 1.618}, {14, 1.0}, {18, 41.2}, {19, 2.0}, {33, -0.1}};
+inline const phuzzbox::PresetValue kPreset13[] = {{0, 4.0}, {11, 1.618}, {14, 2.0}, {15, 0.0}, {17, -50.0}, {19, 2.0}, {33, -10.8}};
+inline const phuzzbox::PresetValue kPreset14[] = {{0, 4.0}, {11, 1.618}, {14, 1.0}, {18, 41.2}, {19, 2.0}, {33, -0.1}};
 inline const phuzzbox::Preset kPresets[] = {
   {"Golden ring", kPreset0, 20},
   {"Self-dual point", kPreset1, 4},
@@ -120,9 +121,10 @@ inline const phuzzbox::Preset kPresets[] = {
   {"ℤ₅ parafermions", kPreset10, 4},
   {"Icosahedral, warming", kPreset11, 5},
   {"Warm bath", kPreset12, 5},
-  {"Fixed on the open E", kPreset13, 6},
+  {"A ring for every frequency", kPreset13, 7},
+  {"Fixed on the open E", kPreset14, 6},
 };
-inline constexpr int kPresetCount = 14;
+inline constexpr int kPresetCount = 15;
 inline constexpr int kExpression = 11;
 
 } // namespace cft

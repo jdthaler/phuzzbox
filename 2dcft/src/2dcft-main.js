@@ -15,7 +15,7 @@ const ON_LINE = (P) => onLine(P) && !member(P).R; // the Radius moves the ring
 
 // the ring's lines at inverse temperature beta (0: cold), as the engine plays them: at the note the
 // ring is sized to now, when it follows the bass
-const sized = (P) => (P.size === 'track' && live.f > 0 ? { ...P, note: Math.min(400, Math.max(20, live.f)) } : P);
+const sized = (P) => (P.size !== 'fixed' && live.f > 0 ? { ...P, note: Math.min(400, Math.max(20, live.f)) } : P);
 function linesOf(P, beta = 0, fmax = 21600) {
   const v = Effect.native(sized(P)), s = scratch(model), a = s.f64(N + 3);
   a.set(v); a[N] = beta; a[N + 1] = fmax; a[N + 2] = 1; // (the lines the engine plays)
@@ -131,10 +131,10 @@ const ringView = {
         g.fillText(`Φ = ${P.flux.toFixed(2)} Φ₀`, cx, cy + Math.min(14, R * 0.2) + 16);
       }
       // the note the ring is sized to: the bass's, or the Ring note
-      const fRing = P.size === 'track' && live.f > 0 ? live.f : P.note;
+      const fRing = P.size !== 'fixed' && live.f > 0 ? live.f : P.note;
       g.fillStyle = css('--ink'); g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center';
       g.fillText(`${noteOf(fRing).name} · ${fRing.toFixed(1)} Hz`, cx, cy - (theoryId(P) === 'circle' && P.flux > 0.004 ? 22 : 0) + 4);
-      if (P.size === 'track') { g.fillStyle = css('--ink-2'); g.font = '11px system-ui, sans-serif'; g.fillText(live.heard > 0 ? 'sized to your bass' : 'waiting for a note', cx, cy - (theoryId(P) === 'circle' && P.flux > 0.004 ? 22 : 0) + 20); }
+      if (P.size !== 'fixed') { g.fillStyle = css('--ink-2'); g.font = '11px system-ui, sans-serif'; g.fillText(live.heard > 0 ? (P.size === 'bands' ? 'the loudest band\'s ring' : 'sized to your bass') : (P.size === 'bands' ? 'a ring in every band' : 'waiting for a note'), cx, cy - (theoryId(P) === 'circle' && P.flux > 0.004 ? 22 : 0) + 20); }
       // the source, and the pickups: the right round one way, the left the other
       g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center';
       const onSource = P.langle === 0 && P.angle === 0 ? 'source · L R' : P.langle === 0 ? 'source · L' : P.angle === 0 ? 'source · R' : 'source';

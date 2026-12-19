@@ -176,6 +176,7 @@ double ringBeta(const Ring &r, double mean, double guess) {
 
 Engine::Engine(double fs) : Effect(fs) {
   tracker.setRate(fs);
+  bands.setRate(fs);
   for (int i = 0; i < kParamCount; i++) P[i] = kParams[i].def;
   setParams(P);
   reset();
@@ -198,7 +199,16 @@ void Engine::setParams(const double *Pn) {
   ringLines(ring, betaBath, 0.45 * fs, lines, maxLines, pw);
   ringBeta(ring, std::max(Q, 1e-3) * ring.dNote);
   if (fresh) Q = Qbath; // (a ring that has not played yet starts at the bath's temperature)
+  if (everyBand()) bathBands();
   dirty = true;
+}
+
+void Engine::bathBands() {
+  const double oct = std::pow(2.0, std::lround(P[octave]));
+  for (int k = 0; k < Bands::NB; k++) {
+    const double hk = H_OVER_K_NK * bands.ringNote(k, oct) / ring.dNote;
+    bands.setBath(k, P[bath] > 0 ? ringMean(ring, hk / P[bath]) / ring.dNote : 0);
+  }
 }
 
 void Engine::reset() {
@@ -213,6 +223,7 @@ void Engine::reset() {
   betaBath = P[bath] > 0 ? ring.hOverK / P[bath] : 0;
   Qbath = ringMean(ring, betaBath) / ring.dNote;
   Q = Qbath; beta = betaBath;
+  bathBands(); bands.reset();
   dirty = true;
 }
 
@@ -366,7 +377,91 @@ void Engine::relines() {
   rampLeft = CHUNK;
 }
 
+// Every frequency: the lines' ratios to the ring's note, from the ring at the hottest band's energy
+// (without the contact, which each band's ring applies at its own frequencies)
+void Engine::relinesBands() {
+  Ring r = ring;
+  r.tau = 0;
+  r.fNote = 110; // (any: the lines are taken as ratios to it)
+  beta = ringBeta(r, std::min(Q, Q_MAX) * r.dNote, beta);
+  lineBeta = beta; Qlines = Q; sinceLines = 0;
+  static thread_local Line got[Bands::LINES];
+  static thread_local Bands::In in[Bands::LINES];
+  const int n = ringLines(r, beta, 110 * Bands::RMAX, got, std::min(maxLines, Bands::LINES), pw);
+  // (lines at one frequency are one line: their weights add, as the one resonator would hear them)
+  int m = 0;
+  for (int k = 0; k < n; k++) {
+    const double r = got[k].f / 110;
+    int j = 0;
+    while (j < m && std::abs(in[j].r - r) > 1e-9 * r) j++;
+    if (j < m) { in[j].d += got[k].d; in[j].cL += got[k].cL; in[j].cR += got[k].cR; continue; }
+    in[m++] = {got[k].key, r, got[k].d, got[k].gamma, got[k].cL, got[k].cR};
+  }
+  bands.setLines(in, m);
+  nLines = 0;
+}
+
+void Engine::processBands(const float *in, float *L, float *R, int n) {
+  const double lv = std::pow(10, P[level] / 20), wetMix = P[mix], dryMix = P[dry];
+  const double gateV = std::pow(10, P[gate] / 20), oct = std::pow(2.0, std::lround(P[octave]));
+  int i = 0;
+  while (i < n) {
+    if (dirty) { relinesBands(); dirty = false; }
+    else if (++sinceLines >= 16 && std::abs(Q - Qlines) > 0.03 * Q + 1e-4) relinesBands();
+    const int m = std::min(n - i, CHUNK);
+    float oL[CHUNK] = {}, oR[CHUNK] = {};
+    const double Q0 = bands.Q[bands.hottest];
+    bands.process(in + i, oL, oR, m, gateV, oct, P[contact], P[coupling], std::max(P[cooling], 1e-3));
+    for (int k = 0; k < m; k++) {
+      L[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * oL[k]));
+      R[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * oR[k]));
+    }
+    // the hottest ring's heat is the ring's, and the loudest band's ring the one the page shows
+    const int hb = bands.hottest, lb = bands.loudest();
+    const double dQ = bands.Q[hb] - Q0;
+    Q = bands.Q[hb]; Qbath = bands.Qbath[hb];
+    work += std::max(0.0, dQ);
+    power += (std::max(0.0, dQ) / (m / fs) - power) * (1 - std::exp(-m / fs / 0.05));
+    if (lb >= 0) { fHeard = bands.f[lb]; ring.fNote = bands.ringNote(lb, oct); ring.hOverK = H_OVER_K_NK * ring.fNote / ring.dNote; }
+    i += m;
+    sincePost += m;
+    if (sincePost >= static_cast<int>(fs / 30)) {
+      sincePost = 0;
+      phuzzbox::Message msg;
+      msg.type = MSG_HEAT;
+      const float v[] = {static_cast<float>(Q), static_cast<float>(temperature()), static_cast<float>(beta), static_cast<float>(power),
+                         static_cast<float>(Qbath), static_cast<float>(bands.lineCount()), static_cast<float>(work), 1.0f,
+                         static_cast<float>(ring.fNote), static_cast<float>(lb >= 0 ? fHeard : 0), static_cast<float>(lb >= 0 ? bands.env[lb] : 0)};
+      msg.count = sizeof v / sizeof *v;
+      std::copy(v, v + msg.count, msg.values);
+      post(msg);
+      // the loudest lines ringing now, over every band's ring
+      struct Amp { float a, f; } amps[Bands::NB * Bands::LINES];
+      int na = 0;
+      double norm = 0;
+      for (int k = 0; k < bands.lineCount(); k++) norm += std::norm(bands.line(k).cL);
+      norm = norm > 0 ? 1 / std::sqrt(norm) : 0;
+      for (int b2 = 0; b2 < Bands::NB; b2++)
+        for (int k = 0; k < bands.lineCount(); k++) {
+          const double a = bands.lineAmp(b2, k);
+          if (a > 0) amps[na++] = {static_cast<float>(a * std::abs(bands.line(k).cL) * norm), static_cast<float>(bands.line(k).r * bands.ringNote(b2, oct))};
+        }
+      const int top = std::min(na, 45);
+      std::partial_sort(amps, amps + top, amps + na, [](const Amp &x, const Amp &y) { return x.a > y.a; });
+      for (int at = 0; at < top; at += 15) {
+        phuzzbox::Message lm;
+        lm.type = MSG_LINES;
+        const int c = std::min(15, top - at);
+        for (int j = 0; j < c; j++) { lm.values[2 * j] = amps[at + j].f; lm.values[2 * j + 1] = amps[at + j].a; }
+        lm.count = static_cast<uint16_t>(2 * c);
+        post(lm);
+      }
+    }
+  }
+}
+
 void Engine::process(const float *in, float *L, float *R, int n) {
+  if (everyBand()) { processBands(in, L, R, n); return; }
   const double T = 1 / fs, lv = std::pow(10, P[level] / 20), wetMix = P[mix], dryMix = P[dry];
   int i = 0;
   while (i < n) {

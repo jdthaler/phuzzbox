@@ -111,6 +111,41 @@ nanokelvin is in proportion to the note: a ring at A1 is a third hotter than one
 same quanta. The engine moves every resonator with the note, its state kept, so what rings goes on
 ringing, moved.
 
+## Ring size: a ring for every frequency
+
+With Ring size on **Every frequency** no note is found. The bass is split into half-octave bands,
+centred from 30 Hz to 1.9 kHz (30 × 2^(b/2) Hz), and each band has a ring of its own, sized to the
+frequency sounding in it and struck as hard as it is loud:
+
+* **The bands**: two complex poles at each centre f_b, each decaying at 0.27 × 2π f_b, so the pair
+  is half an octave wide at half power and answers within about 2/(0.27 × 2π f_b): 29 ms at 41 Hz,
+  7 ms at 165 Hz. Their output is the band's part of the bass as a complex signal; the step of its
+  phase over each 16 samples is the frequency f sounding in the band (smoothed over a millisecond,
+  and held when the band is under the Gate or falls to half its loudest of the last 100 ms, so a
+  ring rings on at the frequency it had, not at the band's own).
+* **Which band**: a frequency x half octaves from a band's centre strikes that band's ring by
+  cos(πx/2) of its amplitude and the next's by sin: the two ring independently, so their powers add
+  to the sine's, and a sine sliding up moves from one band's ring to the next.
+* **The rings**: each sized so its note is f (times 2^Octave), with the ring's lines at their ratios
+  r_k = f_k/f_note times that, up to 24 times the note. A linear ring cannot answer f at r_k f, so
+  each line is struck by its band at its own frequency: as loud as the band (times its weight), and
+  when the band falls faster than the line rings, it rings down at its own rate, γ_k, as in a ring at
+  that note. It follows f as the bass slides.
+* **The pickups**: each hears Σ_k a_k Im(c_k e^(iθ_k)), its weights c_k at its angle as above, the
+  contact's reach e^(−(2π r_k f τ)²) at each line's own frequency, and its gain set so that a sine
+  comes back at its own power (Σ |c_k|² = 1). Lines at one frequency are one line.
+* **Heat**: each band's ring takes what its lines lose as they ring, in quanta of its own note, as
+  if the band drove each line on resonance (d_k ω_k a_k²/4γ_k per second, times 2g² × 2π f), and
+  cools into the bath. The rings share one set of lines, those of the hottest ring.
+
+So two notes at once ring two rings, and a note's 2nd and 3rd partials, an octave and a twelfth up,
+ring rings of their own: the sound is denser than one ring's. The tests play sines from 41.2 to
+700 Hz, at band centres and between them: 98.8 % of the sound is at the lines of a ring sized to
+the sine, and it comes back within 1.11 dB of its power. An open E with the B above rings both
+rings; a slide from A to E slides the ring with it; after the bass stops the note's line rings down
+60 dB in the Ring time (3.495 per second at 2 s, against 3.454). It costs 8.4 % of a core on the
+riff, warm (WebAssembly).
+
 ## The source and Kubo's answer
 
 The bass couples to an operator O at one point of the ring, at the top in **The ring**:
@@ -249,8 +284,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
   theory.
 * **Radius**: 1–8, on the circle and the orbifold; on the expression pedal. **Rational lock**:
   0–128 primaries, 0 off. **Flux**: 0–1 Φ₀, on the circle.
-* **Ring size**: Follows your bass, or Fixed. **Octave**: −2 to +2. **Glide**: 1–500 ms.
-  **Gate**: −80 to −20 dBV. **Ring note**: 20–400 Hz, the ring's size when fixed.
+* **Ring size**: Follows your bass, Fixed, or Every frequency. **Octave**: −2 to +2. **Glide**: 1–500 ms.
+  **Gate**: −80 to −20 dBV (with Every frequency, how loud a band must be to strike its ring). **Ring note**: 20–400 Hz, the ring's size when fixed.
 * **Operator**, **Momentum**, **Winding**, **Primary**: what the bass drives.
 * **Contact time**: 0.02–2 ms; shorter is brighter.
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
@@ -290,6 +325,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
   critical magnets, and the lowest theory known past c = 1 (c = 8/7).
 * **Icosahedral, warming**: T + T̄ on the icosahedral theory, warming as you play.
 * **Warm bath**: the golden ring sitting in an 8 nK bath.
+* **A ring for every frequency**: the golden ring, one in every half-octave band: chords and each
+  note's partials ring rings of their own.
 * **Fixed on the open E**: the first Conformal Ring, a ring that keeps its size: the open E rings
   it, the notes between its lines hardly.
 
@@ -311,6 +348,10 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **A tracker, not a field.** The ring's size follows a pitch tracker's reading of the bass, a few
   hundredths of a second after each note starts; an octave error in the tracker sizes the ring an
   octave off. A real ring would not change its size at all.
+* **Rings struck, not driven.** With Every frequency each line is struck by its band at its own
+  frequency, which a linear ring could not do (it answers f only at f); the rings share the hottest
+  one's lines, and each band's frequency is one number, so two partials in one band (the 4th and
+  5th of a low note) make its ring warble between them.
 
 ## Files
 
@@ -321,7 +362,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
   the diagram above.
 * `native/pedals/2dcft/2dcft-model.h`, `2dcft-model.cpp`, `2dcft-minimal.*`, `2dcft-rational.*`,
   `2dcft-fft.*`: Forte's model of the ring: the catalog, partition functions, ensembles and lines.
-* `native/pedals/2dcft/2dcft-tracker.h`: the onsets and YIN.
+* `native/pedals/2dcft/2dcft-tracker.h`: the onsets and YIN; `2dcft-bands.h`: the bands and their
+  rings, for Every frequency.
 * `native/pedals/2dcft/2dcft-engine.h`, `2dcft-engine.cpp`: the theory the controls name, the
   lines, the resonators, the ring's size, the heat and the gain; `2dcft-web.cpp`: the page's model
   calls.

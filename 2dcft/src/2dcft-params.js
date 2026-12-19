@@ -11,6 +11,7 @@ const LISTED = (P) => !ON_LINE(P) && !member(P).R; // no radius: the operator a 
 const withSeries = (P) => P.theory === 'minimal' || P.theory === 'ising';
 const withM = (P) => withSeries(P) || P.theory === 'superconformal';
 const TRACKS = (P) => P.size === 'track';
+const SIZED = (P) => P.size !== 'fixed';
 
 const ring = [
   { id: 'theory', label: 'Family', type: 'select', def: 'circle', options: FAMILIES, keys: true,
@@ -45,14 +46,14 @@ const ring = [
 
 // the ring's size: the bass's own note (the Thermal Ring's tracker), or a note of its own
 const size = [
-  { id: 'size', label: 'Ring size', type: 'select', def: 'track', options: [['track', 'Follows your bass'], ['fixed', 'Fixed']],
-    hint: 'Follows your bass: a pitch tracker hears each note you play and sizes the ring so that its operator\'s note is that note, so every note you play rings the ring at its own lines, and a slide slides them. Fixed: the ring keeps the Ring note, and only the notes near its lines ring it.' },
-  { id: 'octave', label: 'Octave', min: -2, max: 2, def: 0, step: 1, unit: 'oct', decimals: 0, perform: true, showIf: TRACKS,
+  { id: 'size', label: 'Ring size', type: 'select', def: 'track', options: [['track', 'Follows your bass'], ['fixed', 'Fixed'], ['bands', 'Every frequency']],
+    hint: 'Follows your bass: a pitch tracker hears each note you play and sizes the ring so that its operator\'s note is that note, so every note you play rings the ring at its own lines, and a slide slides them. Fixed: the ring keeps the Ring note, and only the notes near its lines ring it. Every frequency: no note is found; the bass is split into half-octave bands, and each band has a ring of its own, sized to the frequency sounding in it and struck as hard as it is loud, so chords and a note\'s overtones each ring their own rings.' },
+  { id: 'octave', label: 'Octave', min: -2, max: 2, def: 0, step: 1, unit: 'oct', decimals: 0, perform: true, showIf: SIZED,
     hint: 'Where the ring\'s note sits against the note you play: on it, or one or two octaves up or down (a ring half as big sounds an octave up). Off the note, the note you play falls between the ring\'s lines.' },
   { id: 'glide', label: 'Glide', min: 0.001, max: 0.5, def: 0.02, log: true, unit: 'ms', scale: 1000, decimals: 0, showIf: TRACKS,
     hint: 'How fast the ring follows the bass\'s pitch between notes, as it slides or bends: the time it takes to go most of the way (1 − 1/e). A new note snaps it at once. As it is resized slowly its states keep their occupations, so its energy and temperature in quanta of its note stay.' },
-  { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: TRACKS,
-    hint: 'How loud the bass must be for the tracker to follow it, in decibels of a volt: quieter, as a note dies away, the ring keeps the size it had.' },
+  { id: 'gate', label: 'Gate', min: -80, max: -20, def: -50, unit: 'dBV', decimals: 0, showIf: SIZED,
+    hint: 'How loud the bass must be for the ring to follow it, in decibels of a volt (with Every frequency, how loud a band must be): quieter, as a note dies away, the ring keeps the size it had.' },
   { id: 'note', label: 'Ring note', min: 20, max: 400, def: 41.2, log: true, unit: 'Hz', decimals: 1,
     hint: 'The ring\'s size, as the frequency its operator\'s note sounds at, when fixed (and before the first note when following): the energy of a state of dimension Δ on a ring is 2πħvΔ/L, so a smaller ring sounds higher. The default is the open E, 41.2 Hz.' },
 ];
@@ -119,6 +120,7 @@ export const PRESETS = {
   'ℤ₅ parafermions': { theory: 'parafermions', k: 5, probe: 'lightest', level: -0.5 },
   'Icosahedral, warming': { theory: 'isolated', isolated: 'icosahedral', probe: 'energy', coupling: 0.02, level: -4.2 },
   'Warm bath': { theory: 'circle', radius: 1.618, probe: 'lightest', bath: 8, level: -1.5 },
+  'A ring for every frequency': { theory: 'circle', radius: 1.618, size: 'bands', octave: 0, gate: -50, probe: 'lightest', level: -10.8 },
   'Fixed on the open E': { theory: 'circle', radius: 1.618, size: 'fixed', note: 41.2, probe: 'lightest', level: -0.1 },
 };
 export const KEEP = ['level'];
