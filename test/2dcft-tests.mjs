@@ -494,6 +494,21 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
   const mono = run(B({ angle: 0, langle: 0 }), sine(55, fs, fs, 0.1));
   check(mono.L.every((v, i) => v === mono.R[i]), 'Every frequency: both pickups at the source, mono');
   check(run(B({}), new Float32Array(fs)).L.every((v) => v === 0), 'Every frequency: silence in, silence out');
+  // Rings and Band floor: a loud open E with a quieter 700 Hz (6 dB under it: the bands, a half-octave wide, hear the loud note in their skirts, and part the two cleanly only so near in level). Each
+  // ring heard by its note's line; the quiet one muted when only one ring may ring, or under a floor
+  // of −20 dB, and heard again with a floor of −40 dB. (A muted ring fades by e in 50 ms; each
+  // ring heard by a Hann window, so the loud one's line leaks little onto the quiet one's)
+  {
+    const pair = new Float32Array(2 * fs), lo = sine(41.2, fs, 2 * fs, 0.3), hi = sine(700, fs, 2 * fs, 0.3 * 10 ** (-6 / 20));
+    for (let i = 0; i < pair.length; i++) pair[i] = lo[i] + hi[i];
+    const lineOf = (f) => linesOf(W({ note: f }), 0, 4000, true).lines[0].f, fLo = lineOf(41.2), fHi = lineOf(700);
+    const hann = (y, f) => { let re = 0, im = 0; for (let i = fs; i < 2 * fs; i++) { const w = 1 - Math.cos(2 * Math.PI * (i - fs) / fs), p = (2 * Math.PI * f * i) / fs; re += w * y[i] * Math.cos(p); im += w * y[i] * Math.sin(p); } return (2 * Math.hypot(re, im)) / fs; };
+    const heard = (over) => { const y = run(B(over), pair); return [hann(y.L, fLo), hann(y.L, fHi)]; };
+    const all = heard({}), one = heard({ rings: 1 }), f20 = heard({ bfloor: -3 }), f40 = heard({ bfloor: -12 });
+    const dB = (a, b) => 20 * Math.log10(a / b);
+    check(dB(one[1], all[1]) < -60 && Math.abs(dB(one[0], all[0])) < 1, 'Rings: with 1, only the loudest ring rings; the quiet note\'s ring is muted, the loud one\'s rings on (within 1 dB)', `quiet ring ${dB(one[1], all[1]).toFixed(0)} dB, loud ${dB(one[0], all[0]).toFixed(1)} dB`);
+    check(dB(f20[1], all[1]) < -60 && Math.abs(dB(f40[1], all[1])) < 0.5 && Math.abs(dB(f20[0], all[0])) < 1, 'Band floor: a ring 6 dB under the loudest is muted under a floor of −3 dB and rings with one of −12 dB', `${dB(f20[1], all[1]).toFixed(0)} dB and ${dB(f40[1], all[1]).toFixed(1)} dB`);
+  }
 }
 
 // 9. the hints
