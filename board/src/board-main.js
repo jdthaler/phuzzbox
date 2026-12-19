@@ -3,7 +3,7 @@
 // jacks: what drives each one, what it drives, and the voltage there.
 
 import { createPedal, controlFor } from '../../shared/shell.js';
-import { params, defaults, fmt, fromUnit } from '../../shared/params.js';
+import { params, defaults, presetOf, fmt, fromUnit } from '../../shared/params.js';
 import { FC300, expressionOf } from '../../shared/midi.js';
 import { fetchBytes } from '../../shared/wasm.js';
 import { spectrumView, scopeView } from '../../shared/views.js';
@@ -34,7 +34,8 @@ const ownSettings = (id) => {
   const inst = store.get(INSTRUMENT_KEY, 'bass'), D = BOARD_PEDALS[id];
   return { ...instrumentDefaults(D, defaults(D.groups), inst), ...store.get(paramsKey(id, inst), {}) };
 };
-const slotOf = (id, preset) => ({ uid: uid(), id, P: { ...ownSettings(id), ...(preset ? BOARD_PEDALS[id].presets[preset] : {}) }, bypass: false });
+const baseOf = (id) => { const D = BOARD_PEDALS[id]; return instrumentDefaults(D, defaults(D.groups), store.get(INSTRUMENT_KEY, 'bass')); };
+const slotOf = (id, preset) => ({ uid: uid(), id, P: preset ? presetOf(BOARD_PEDALS[id], preset, baseOf(id), ownSettings(id)) : ownSettings(id), bypass: false });
 const boardOf = (name) => BOARDS[name].map(([id, preset]) => slotOf(id, preset));
 // what the board sets on a pedal, so its card leaves it out
 const owned = (D) => {
@@ -77,7 +78,7 @@ function rack(a) {
     const presetSel = h('select', { class: 'presets', 'aria-label': `${D.name} presets`, onchange: () => {
       const name = presetSel.value; presetSel.value = '';
       if (!name) return;
-      Object.assign(s.P, name === '__own' ? ownSettings(s.id) : D.presets[name]);
+      Object.assign(s.P, name === '__own' ? ownSettings(s.id) : presetOf(D, name, baseOf(s.id), s.P));
       save(); api.send({ type: 'slot', uid: s.uid, P: { ...s.P } }); refreshKnobs(); emitChain();
     } }, h('option', { value: '' }, 'Presets…'), ...Object.keys(D.presets ?? {}).map((n) => h('option', { value: n }, n)), h('option', { value: '__own' }, 'As on its own page'));
     const led = h('span', { class: `led${s.bypass ? '' : ' on'}`, 'aria-hidden': 'true' });

@@ -8,7 +8,7 @@
 // host 'plugin', and the window leaves out what the host does (the audio, the pedal menu, MIDI),
 // takes the parameters as the plugin's numbers, and follows the host's automation in poll().
 
-import { params, defaults, fmt, toUnit, fromUnit, nativeValue, fromNative } from '../../shared/params.js';
+import { params, defaults, presetOf, fmt, toUnit, fromUnit, nativeValue, fromNative } from '../../shared/params.js';
 import { Tuner, OPEN_STRINGS } from '../../shared/tuner.js';
 import { INTERFACES, byInterface, fullScaleVolts } from '../../shared/interfaces.js';
 import { midiPanel } from '../../shared/midi-panel.js';
@@ -311,7 +311,7 @@ async function main(info, carry = {}) {
   function applyPreset(name) {
     const keep = Object.fromEntries((PEDAL.keep ?? []).map((id) => [id, P[id]]));
     if (name === '__defaults') Object.assign(P, defaults(PEDAL.groups), keep);
-    else Object.assign(P, PEDAL.presets[name]);
+    else Object.assign(P, presetOf(PEDAL, name, defaults(PEDAL.groups), P));
     for (const p of all) send(p);
     saveParams();
     refresh();

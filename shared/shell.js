@@ -19,7 +19,7 @@
 //            events are 'params' and 'audio' (fn(api)), and 'pedal' (fn(messages, api): what the
 //            pedal posted, [{ type, values }])
 
-import { params, defaults, fmt, toUnit, fromUnit } from './params.js';
+import { params, defaults, presetOf, fmt, toUnit, fromUnit } from './params.js';
 import { midiPanel } from './midi-panel.js';
 import { fetchBytes } from './wasm.js';
 import { TESTBASS_URL, RIFF_BPM } from './testbass.js';
@@ -480,7 +480,7 @@ export function createPedal({ PEDAL, worklet, views = [], rack: more = null, loa
   }
   function applyPreset(name) {
     if (name === '__defaults') Object.assign(P, ownDefaults());
-    else Object.assign(P, PEDAL.presets[name]);
+    else Object.assign(P, presetOf(PEDAL, name, ownDefaults(), P));
     saveP();
     send({ type: 'params', P: { ...P } });
     refresh();
