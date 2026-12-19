@@ -11,6 +11,15 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-19 — the pickups read descendants; an operator at each pickup, delays and feedback; a ring for every frequency
+
+### Conformal Ring 0.4.0
+- **Left reads and Right reads:** each pickup reads the operator, or a descendant of it, the same answer differentiated where it is read: ∂ₜO weighs each line by its frequency, ∂_θO by its states' spin, and the chiral ∂O and ∂̄O hear only the change in h (the left movers) or in h̄ (the right movers). A spinning operator sounds louder at one than the other: the vertex operator's note line 5 times louder at ∂O than at ∂̄O.
+- **Left operator and Right operator:** with T + T̄ at the source, each pickup can read an operator of its own and hears the lines the two share: T or T̄ (the left or right movers' lines alone), T − T̄ (the momentum density, silent on a ring that does not turn), and on the circle the modulus ∂X∂̄X (by ⟨p_L p_R⟩: silent at R = 1 and on a cold ring, unless a Flux is threaded) and the currents ∂X and ∂̄X (silent without a Flux); on the Ising model the energy operator ε, heard through the σ states by C_σεσ = ½ (silent cold, sounding warm, fading hot). Checked against the Virasoro algebra and the partition function. New preset: Energy and momentum.
+- **Left delay, Right delay and Feedback:** each pickup can be heard up to 2 s late, and the Feedback gives the delayed pickups back to the source beside the bass, so the ring hears itself (and is heated by it); held within ±10 V.
+- **Fix:** on a warm ring, a pickup away from the source heard each line's giving-back half turned the wrong way round the ring, so its warm lines were too loud and wrongly phased; now both halves are turned alike, as the commutator has them. Presets re-levelled.
+- **Ring size: Every frequency**: no note is found. The bass is split into half-octave bands, and each band has a ring of its own, sized to the frequency sounding in it and struck as hard as it is loud, ringing on in the Ring time. Chords and each note's partials ring rings of their own, and a slide slides them. The Octave and the Gate work with it too. New preset: A ring for every frequency.
+
 ## 2026-12-19 — the Conformal Ring in both ears
 
 ### Conformal Ring 0.3.0
