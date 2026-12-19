@@ -929,6 +929,14 @@ function defaults(groups) {
   return P;
 }
 
+// A preset's whole setting: every parameter from base (the defaults), but the ones the descriptor's
+// `keep` lists, which stay as they are in current, then the preset's own values over them. So a preset
+// sets every knob, not only the ones it names.
+function presetOf(PEDAL, name, base, current = {}) {
+  const keep = Object.fromEntries((PEDAL.keep ?? []).filter((id) => id in current).map((id) => [id, current[id]]));
+  return { ...base, ...keep, ...(PEDAL.presets?.[name] ?? {}) };
+}
+
 function fmt(p, v) {
   if (p.type === 'select') return p.options.find(([x]) => x === v)?.[1] ?? String(v);
   if (p.type === 'checkbox') return v ? 'on' : 'off';
@@ -967,7 +975,7 @@ function fromUnit(p, x) {
   return Math.min(p.max, Math.max(p.min, v));
 }
 
-return { params, defaults, fmt, nativeValue, fromNative, toUnit, fromUnit };
+return { params, defaults, presetOf, fmt, nativeValue, fromNative, toUnit, fromUnit };
 })();
 
 // ---- shared/tuner.js
@@ -4966,7 +4974,7 @@ return { PEDAL };
 
 // ---- native/app/app.js
 const __m0 = (() => {
-const { params, defaults, fmt, toUnit, fromUnit, nativeValue, fromNative } = __m1;
+const { params, defaults, presetOf, fmt, toUnit, fromUnit, nativeValue, fromNative } = __m1;
 const { Tuner, OPEN_STRINGS } = __m2;
 const { INTERFACES, byInterface, fullScaleVolts } = __m3;
 const { midiPanel } = __m4;
@@ -5318,7 +5326,7 @@ async function main(info, carry = {}) {
   function applyPreset(name) {
     const keep = Object.fromEntries((PEDAL.keep ?? []).map((id) => [id, P[id]]));
     if (name === '__defaults') Object.assign(P, defaults(PEDAL.groups), keep);
-    else Object.assign(P, PEDAL.presets[name]);
+    else Object.assign(P, presetOf(PEDAL, name, defaults(PEDAL.groups), P));
     for (const p of all) send(p);
     saveParams();
     refresh();

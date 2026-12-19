@@ -46,6 +46,7 @@ void Engine::setParam(int i, double x) {
 void Engine::applyPreset(int k) {
   if (k < 0 || k >= pedal.presetCount) return;
   const Preset &p = pedal.presets[k];
+  for (int i = 0; i < pedal.paramCount; i++) values[i] = pedal.params[i].def; // (a preset sets every knob: the rest at their defaults)
   for (int j = 0; j < p.count; j++) values[p.values[j].param] = constrain(pedal.params[p.values[j].param], p.values[j].value);
   dirty = true;
 }
