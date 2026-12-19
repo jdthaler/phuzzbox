@@ -513,7 +513,7 @@ void Engine::processBands(const float *in, float *L, float *R, int n) {
       src[k] = in[i + k] + (std::isfinite(back) ? back : 0.f);
     }
     const double Q0 = bands.Q[bands.hottest];
-    bands.process(src, oL, oR, m, gateV, oct, P[contact], P[coupling], std::max(P[cooling], 1e-3), static_cast<int>(std::lround(P[rings])), P[bfloor] > -60 ? std::pow(10, P[bfloor] / 20) : 0);
+    bands.process(src, oL, oR, m, gateV, oct, P[contact], P[coupling], std::max(P[cooling], 1e-3), static_cast<int>(std::lround(P[rings])), P[bfloor] > -60 ? std::pow(10, P[bfloor] / 20) : 0, static_cast<int>(std::lround(P[sharp])));
     for (int k = 0; k < m; k++) {
       dlL[dlAt] = oL[k]; dlR[dlAt] = oR[k];
       L[i + k] = static_cast<float>(lv * (dryMix * in[i + k] + wetMix * tapped(dlL, dL)));

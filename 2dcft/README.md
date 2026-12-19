@@ -117,15 +117,25 @@ With Ring size on **Every frequency** no note is found. The bass is split into h
 centred from 30 Hz to 1.9 kHz (30 × 2^(b/2) Hz), and each band has a ring of its own, sized to the
 frequency sounding in it and struck as hard as it is loud:
 
-* **The bands**: two complex poles at each centre f_b, each decaying at 0.27 × 2π f_b, so the pair
-  is half an octave wide at half power and answers within about 2/(0.27 × 2π f_b): 29 ms at 41 Hz,
-  7 ms at 165 Hz. Their output is the band's part of the bass as a complex signal; the step of its
-  phase over each 16 samples is the frequency f sounding in the band (smoothed over a millisecond,
-  and held when the band is under the Gate or falls to half its loudest of the last 100 ms, so a
-  ring rings on at the frequency it had, not at the band's own).
-* **Which band**: a frequency x half octaves from a band's centre strikes that band's ring by
-  cos(πx/2) of its amplitude and the next's by sin: the two ring independently, so their powers add
-  to the sine's, and a sine sliding up moves from one band's ring to the next.
+* **The bands**: each a Butterworth low-pass of N poles, the **Sharpness**, moved up to the centre
+  f_b: its poles at 2π(i f_b + h f_b e^(iπ(2k + N + 1)/2N)), k = 0 … N − 1, with h = (2^¼ − 2^−¼)/2
+  = 0.174, so every band is half an octave wide at half power whatever N is:
+  |H(f)|² = 1/(1 + ((f − f_b)/h f_b)^2N), flat across the band and steeper past it with each pole.
+  Each pole is a complex one-pole filter, matched (z = e^(pT)) and with unit gain at the centre. Their
+  output is the band's part of the bass as a complex signal; the step of its phase over each 16
+  samples is the frequency f sounding in the band (smoothed over a cycle of the band's centre, which
+  smooths away the ripple of a real sine's image at −f, and held when the band is under the Gate or
+  falls to half its loudest of the last 100 ms, so a ring rings on at the frequency it had, not at
+  the band's own).
+* **Which band**: a sine between two bands' centres is heard by both, each by its gain there, and
+  both size their rings to it. Bands whose rings are sized within 6 % of each other ring one ring,
+  at the loudest one's frequency f and in its phase. Each strikes it with what it hears, weighed by
+  w = cos(πx/2) for its distance x from f in half octaves (nothing from half an octave on), over
+  Σ_j w_j |H_j(f)|. So a sine strikes its ring as hard as it is loud wherever it is between the
+  centres, whatever the Sharpness, and a sine sliding up moves from one band's ring to the next. A
+  ring strikes only if the band nearest its frequency is one of its bands. A band strikes nothing
+  when it hears less than twice what the other rings' sines leak into it, by its gains at their
+  frequencies and at their images −f: what it reads is theirs, mixed.
 * **The rings**: each sized so its note is f (times 2^Octave), with the ring's lines at their ratios
   r_k = f_k/f_note times that, up to 24 times the note. A linear ring cannot answer f at r_k f, so
   each line is struck by its band at its own frequency: as loud as the band (times its weight), and
@@ -140,11 +150,29 @@ frequency sounding in it and struck as hard as it is loud:
 
 So two notes at once ring two rings, and a note's 2nd and 3rd partials, an octave and a twelfth up,
 ring rings of their own: the sound is denser than one ring's. The tests play sines from 41.2 to
-700 Hz, at band centres and between them: 98.8 % of the sound is at the lines of a ring sized to
-the sine, and it comes back within 1.11 dB of its power. An open E with the B above rings both
+700 Hz, at band centres and between them: 99.8 % of the sound is at the lines of a ring sized to
+the sine, and it comes back within 0.01 dB of its power. An open E with the B above rings both
 rings; a slide from A to E slides the ring with it; after the bass stops the note's line rings down
-60 dB in the Ring time (3.495 per second at 2 s, against 3.454). It costs 8.4 % of a core on the
-riff, warm (WebAssembly).
+60 dB in the Ring time (3.444 per second at 2 s, against 3.454). It costs under 10 % of a core on
+the riff, warm (WebAssembly).
+
+**Sharpness** trades how cleanly the bands part for how soon they answer. A Butterworth band falls
+6N dB for each doubling of the distance from its centre, well past its edge: a note an octave
+under a band's centre is 18 dB down in it with 2 poles, 37 dB with 4 and 73 dB with 8 (from
+|H|² above). Its group delay at the centre, Σ_k −Re p_k/|p_k|², grows with N: 1.3 cycles of the
+centre with 2 poles, 2.4 with 4, 4.7 with 8. The tests check both ends:
+
+* a sine at every quarter octave from 41 to 659 Hz comes back at its power with 2, 4 and 8 poles,
+  within 0.12 dB, which holds only if the bands' gains are the closed form's;
+* a quiet E two octaves over a loud open E, 30 dB under it, is lost in the open E with 2 poles
+  (24 dB down: the open E leaks into its band more than it does), and rings its own ring within
+  0.9 dB with 4;
+* an open E's ring reaches half its loudness 23 ms after it starts with 2 poles, 55 ms with 4 and
+  122 ms with 8.
+
+The bands of the pedal before Sharpness were two equal poles, close to 2 poles here. Played the
+test bass's open E, 73 % of the sound with 4 poles is at the lines of rings sized to its partials,
+against 58 % then.
 
 So many rings at once can be a cacophony, and two controls thin them. **Rings** lets only the N
 loudest ring (each ring by its loudest line, struck or still ringing; neighbouring bands that hear
@@ -382,7 +410,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
   0–128 primaries, 0 off. **Flux**: 0–1 Φ₀, on the circle.
 * **Ring size**: Follows your bass, Fixed, or Every frequency. **Octave**: −2 to +2. **Glide**: 1–500 ms.
   **Gate**: −80 to −20 dBV (with Every frequency, how loud a band must be to strike its ring).
-  **Rings**: 1–13 and **Band floor**: −60 to 0 dB, with Every frequency, which rings ring. **Ring note**: 20–400 Hz, the ring's size when fixed.
+  **Rings**: 1–13 and **Band floor**: −60 to 0 dB, with Every frequency, which rings ring;
+  **Sharpness**: 2–8 poles, how sharp its bands are. **Ring note**: 20–400 Hz, the ring's size when fixed.
 * **Operator**, **Momentum**, **Winding**, **Primary**: what the bass drives.
 * **Contact time**: 0.02–2 ms; shorter is brighter.
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
@@ -455,10 +484,10 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Rings struck, not driven.** With Every frequency each line is struck by its band at its own
   frequency, which a linear ring could not do (it answers f only at f); the rings share the hottest
   one's lines, and each band's frequency is one number, so two partials in one band (the 4th and
-  5th of a low note) make its ring warble between them. A band's filter is two poles, so a loud low
-note reaches the bands far above it in their skirts (−22 dB two and a half octaves up) and sways
-their readings of a quieter note there: its ring warbles too, unless it is within a few dB of the
-loud one or Rings and Band floor mute it.
+  5th of a low note; above 300 Hz a half-octave band holds four partials or more of an open E) make
+its ring warble between them: Sharpness steepens the bands' skirts, not their width, so it cannot
+part those. A band that hears another ring's note in its skirt louder than its own strikes nothing,
+so with blunt bands a quiet note far above a loud one is lost rather than warbling.
 
 ## Files
 
