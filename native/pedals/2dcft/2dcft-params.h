@@ -26,35 +26,36 @@ enum Param : int {
   glide = 16,
   rings = 17,
   bfloor = 18,
-  gate = 19,
-  note = 20,
-  probe = 21,
-  pm = 22,
-  pn = 23,
-  pindex = 24,
-  contact = 25,
-  coupling = 26,
-  cooling = 27,
-  bath = 28,
-  rotation = 29,
-  decay = 30,
-  langle = 31,
-  angle = 32,
-  ldelay = 33,
-  rdelay = 34,
-  feedback = 35,
-  lread = 36,
-  rread = 37,
-  lop = 38,
-  rop = 39,
-  lopi = 40,
-  ropi = 41,
-  lopc = 42,
-  ropc = 43,
-  mix = 44,
-  dry = 45,
-  level = 46,
-  kParamCount = 47
+  sharp = 19,
+  gate = 20,
+  note = 21,
+  probe = 22,
+  pm = 23,
+  pn = 24,
+  pindex = 25,
+  contact = 26,
+  coupling = 27,
+  cooling = 28,
+  bath = 29,
+  rotation = 30,
+  decay = 31,
+  langle = 32,
+  angle = 33,
+  ldelay = 34,
+  rdelay = 35,
+  feedback = 36,
+  lread = 37,
+  rread = 38,
+  lop = 39,
+  rop = 40,
+  lopi = 41,
+  ropi = 42,
+  lopc = 43,
+  ropc = 44,
+  mix = 45,
+  dry = 46,
+  level = 47,
+  kParamCount = 48
 };
 
 inline const char *const theoryChoices[] = {"All c < 1", "All c = 1", "All c > 1 known", "Minimal models", "Circle", "Orbifold", "Isolated: T, O, I", "ℤ_k parafermions", "N = 1 minimal", "W₃ minimal", "SU(2) cosets", "Ising × minimal", "Tricritical Ising²"};
@@ -96,6 +97,7 @@ inline const phuzzbox::ParamInfo kParams[] = {
   {"glide", "Glide", "Ring size", phuzzbox::ParamKind::continuous, 0.001, 0.5, 0.02, 0.0, true, "ms", 1000.0, 0},
   {"rings", "Rings", "Ring size", phuzzbox::ParamKind::continuous, 1.0, 13.0, 13.0, 1.0, false, "", 1.0, 0},
   {"bfloor", "Band floor", "Ring size", phuzzbox::ParamKind::continuous, -60.0, 0.0, -60.0, 0.0, false, "dB", 1.0, 0},
+  {"sharp", "Sharpness", "Ring size", phuzzbox::ParamKind::continuous, 2.0, 8.0, 4.0, 1.0, false, "poles", 1.0, 0},
   {"gate", "Gate", "Ring size", phuzzbox::ParamKind::continuous, -80.0, -20.0, -50.0, 0.0, false, "dBV", 1.0, 0},
   {"note", "Ring note", "Ring size", phuzzbox::ParamKind::continuous, 20.0, 400.0, 41.2, 0.0, true, "Hz", 1.0, 1},
   {"probe", "Operator", "The operator", phuzzbox::ParamKind::choice, 0.0, 3.0, 2.0, 0.0, false, "", 1.0, 2, probeChoices, 4},
@@ -126,22 +128,22 @@ inline const phuzzbox::ParamInfo kParams[] = {
   {"level", "Level", "Pickups and output", phuzzbox::ParamKind::continuous, -24.0, 12.0, -1.0, 0.0, false, "dB", 1.0, 1},
 };
 
-inline const phuzzbox::PresetValue kPreset0[] = {{0, 4.0}, {11, 1.618}, {12, 0.0}, {13, 0.0}, {14, 0.0}, {15, 0.0}, {16, 0.02}, {19, -50.0}, {20, 41.2}, {21, 2.0}, {25, 0.00015}, {26, 0.5}, {27, 1.5}, {28, 0.0}, {29, 0.0}, {30, 2.0}, {32, 90.0}, {44, 2.0}, {45, 1.0}, {46, -1.0}};
-inline const phuzzbox::PresetValue kPreset1[] = {{0, 4.0}, {11, 1.0}, {21, 2.0}, {46, -2.1}};
-inline const phuzzbox::PresetValue kPreset2[] = {{0, 4.0}, {11, 1.5}, {12, 8.0}, {21, 2.0}, {46, -1.1}};
-inline const phuzzbox::PresetValue kPreset3[] = {{0, 4.0}, {11, 3.0}, {21, 2.0}, {26, 1.5}, {27, 3.0}, {46, -2.1}};
-inline const phuzzbox::PresetValue kPreset4[] = {{0, 4.0}, {21, 0.0}, {15, -1.0}, {26, 0.01}, {25, 0.0001}, {46, -6.7}};
-inline const phuzzbox::PresetValue kPreset5[] = {{0, 4.0}, {11, 1.618}, {21, 3.0}, {22, 1.0}, {23, 1.0}, {26, 0.1}, {32, 120.0}, {46, -3.9}};
-inline const phuzzbox::PresetValue kPreset6[] = {{0, 4.0}, {11, 1.618}, {21, 3.0}, {22, 1.0}, {23, 1.0}, {26, 0.1}, {29, 0.6}, {32, 120.0}, {46, -4.2}};
-inline const phuzzbox::PresetValue kPreset7[] = {{0, 4.0}, {11, 3.0}, {13, 0.5}, {21, 2.0}, {26, 1.5}, {46, -2.9}};
-inline const phuzzbox::PresetValue kPreset8[] = {{0, 3.0}, {5, 0.0}, {6, 3.0}, {21, 2.0}, {46, -0.5}};
-inline const phuzzbox::PresetValue kPreset9[] = {{0, 3.0}, {5, 1.0}, {6, 5.0}, {21, 2.0}, {46, -0.5}};
-inline const phuzzbox::PresetValue kPreset10[] = {{0, 7.0}, {7, 5.0}, {21, 2.0}, {46, -0.5}};
-inline const phuzzbox::PresetValue kPreset11[] = {{0, 4.0}, {11, 1.618}, {21, 0.0}, {15, -1.0}, {26, 0.05}, {25, 0.0001}, {29, 0.5}, {32, 0.0}, {31, 0.0}, {42, 0.0}, {43, 1.0}, {46, -7.0}};
-inline const phuzzbox::PresetValue kPreset12[] = {{0, 6.0}, {4, 2.0}, {21, 0.0}, {26, 0.02}, {46, -4.2}};
-inline const phuzzbox::PresetValue kPreset13[] = {{0, 4.0}, {11, 1.618}, {21, 2.0}, {28, 8.0}, {46, -1.8}};
-inline const phuzzbox::PresetValue kPreset14[] = {{0, 4.0}, {11, 1.618}, {14, 2.0}, {15, 0.0}, {19, -50.0}, {21, 2.0}, {46, -10.8}};
-inline const phuzzbox::PresetValue kPreset15[] = {{0, 4.0}, {11, 1.618}, {14, 1.0}, {20, 41.2}, {21, 2.0}, {46, -0.1}};
+inline const phuzzbox::PresetValue kPreset0[] = {{0, 4.0}, {11, 1.618}, {12, 0.0}, {13, 0.0}, {14, 0.0}, {15, 0.0}, {16, 0.02}, {20, -50.0}, {21, 41.2}, {22, 2.0}, {26, 0.00015}, {27, 0.5}, {28, 1.5}, {29, 0.0}, {30, 0.0}, {31, 2.0}, {33, 90.0}, {45, 2.0}, {46, 1.0}, {47, -1.0}};
+inline const phuzzbox::PresetValue kPreset1[] = {{0, 4.0}, {11, 1.0}, {22, 2.0}, {47, -2.1}};
+inline const phuzzbox::PresetValue kPreset2[] = {{0, 4.0}, {11, 1.5}, {12, 8.0}, {22, 2.0}, {47, -1.1}};
+inline const phuzzbox::PresetValue kPreset3[] = {{0, 4.0}, {11, 3.0}, {22, 2.0}, {27, 1.5}, {28, 3.0}, {47, -2.1}};
+inline const phuzzbox::PresetValue kPreset4[] = {{0, 4.0}, {22, 0.0}, {15, -1.0}, {27, 0.01}, {26, 0.0001}, {47, -6.7}};
+inline const phuzzbox::PresetValue kPreset5[] = {{0, 4.0}, {11, 1.618}, {22, 3.0}, {23, 1.0}, {24, 1.0}, {27, 0.1}, {33, 120.0}, {47, -3.9}};
+inline const phuzzbox::PresetValue kPreset6[] = {{0, 4.0}, {11, 1.618}, {22, 3.0}, {23, 1.0}, {24, 1.0}, {27, 0.1}, {30, 0.6}, {33, 120.0}, {47, -4.2}};
+inline const phuzzbox::PresetValue kPreset7[] = {{0, 4.0}, {11, 3.0}, {13, 0.5}, {22, 2.0}, {27, 1.5}, {47, -2.9}};
+inline const phuzzbox::PresetValue kPreset8[] = {{0, 3.0}, {5, 0.0}, {6, 3.0}, {22, 2.0}, {47, -0.5}};
+inline const phuzzbox::PresetValue kPreset9[] = {{0, 3.0}, {5, 1.0}, {6, 5.0}, {22, 2.0}, {47, -0.5}};
+inline const phuzzbox::PresetValue kPreset10[] = {{0, 7.0}, {7, 5.0}, {22, 2.0}, {47, -0.5}};
+inline const phuzzbox::PresetValue kPreset11[] = {{0, 4.0}, {11, 1.618}, {22, 0.0}, {15, -1.0}, {27, 0.05}, {26, 0.0001}, {30, 0.5}, {33, 0.0}, {32, 0.0}, {43, 0.0}, {44, 1.0}, {47, -7.0}};
+inline const phuzzbox::PresetValue kPreset12[] = {{0, 6.0}, {4, 2.0}, {22, 0.0}, {27, 0.02}, {47, -4.2}};
+inline const phuzzbox::PresetValue kPreset13[] = {{0, 4.0}, {11, 1.618}, {22, 2.0}, {29, 8.0}, {47, -1.8}};
+inline const phuzzbox::PresetValue kPreset14[] = {{0, 4.0}, {11, 1.618}, {14, 2.0}, {15, 0.0}, {20, -50.0}, {22, 2.0}, {47, -10.8}};
+inline const phuzzbox::PresetValue kPreset15[] = {{0, 4.0}, {11, 1.618}, {14, 1.0}, {21, 41.2}, {22, 2.0}, {47, -0.1}};
 inline const phuzzbox::Preset kPresets[] = {
   {"Golden ring", kPreset0, 20},
   {"Self-dual point", kPreset1, 4},

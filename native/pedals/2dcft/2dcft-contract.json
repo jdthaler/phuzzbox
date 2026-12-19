@@ -19,6 +19,7 @@
   {"id":"glide","kind":"continuous","min":0.001,"max":0.5,"step":0,"log":true,"def":0.02},
   {"id":"rings","kind":"continuous","min":1,"max":13,"step":1,"log":false,"def":13},
   {"id":"bfloor","kind":"continuous","min":-60,"max":0,"step":0,"log":false,"def":-60},
+  {"id":"sharp","kind":"continuous","min":2,"max":8,"step":1,"log":false,"def":4},
   {"id":"gate","kind":"continuous","min":-80,"max":-20,"step":0,"log":false,"def":-50},
   {"id":"note","kind":"continuous","min":20,"max":400,"step":0,"log":true,"def":41.2},
   {"id":"probe","kind":"choice","options":["energy","modulus","lightest","primary"],"def":"lightest"},
