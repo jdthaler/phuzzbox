@@ -142,6 +142,10 @@ constexpr double OMEGA_MAX = 0.9999;
 inline double turnable(double omega) { return std::clamp(omega, -OMEGA_MAX, OMEGA_MAX); }
 Ensemble ensemble(Theory t, double R, double beta, double omega = 0, double flux = 0);
 ZeroModes zeroModes(Theory t, double R, double beta, double omega = 0, double flux = 0);
+// The Ising model's energy operator ε on a ring at βL = β(1 − Ω), βR = β(1 + Ω) (the ring's circumference
+// 2π, ε normalised on the plane): its one-point function, ⟨ε⟩ = η(q)η(q̄)/2Z (the free fermion's: only
+// the σ module has ε in it, C_σεσ = ½), 0 cold (βL or βR ≤ 0 or infinite) and vanishing hot.
+double isingEnergy(double bl, double br);
 // The β whose mean dimension is `mean` (> 0) at rotation omega, by Newton's method in ln β from
 // `guess` (0: none), at most `iterations` steps (the engine takes a few a chunk, from the last
 // chunk's). The ensemble at that β in *at, when given.

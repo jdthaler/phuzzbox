@@ -4131,6 +4131,9 @@ const READ_HINT = (side) => `What the ${side} pickup reads: the operator the bas
 const EARS = [['same', 'T + T̄'], ['tmt', 'T − T̄'], ['t', 'T'], ['tb', 'T̄']];
 const EARS_C = [...EARS, ['mod', '∂X∂̄X'], ['j', '∂X'], ['jb', '∂̄X']];
 const EAR_HINT = (side, circle) => `The operator the ${side} pickup reads, when your bass drives T + T̄: what it hears is Σ (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩, the lines the two operators share. T hears the left movers' lines alone, T̄ the right movers', and T − T̄ (the momentum density) the left movers' less the right's: on a ring that does not turn the two are alike, so T − T̄ is silent at the source, and Rotation brings it in.${circle ? ' The modulus ∂X∂̄X hears a line of T at level k by k⟨p_L p_R⟩, the zero modes\' correlation: silent at the self-dual radius R = 1, where momentum and winding weigh alike, and on a cold ring, unless a Flux holds the ring in a state of momentum (then it sounds cold too). The currents ∂X and ∂̄X hear k⟨p_L⟩ and k⟨p_R⟩: silent without a Flux.' : ''}`;
+const EARS_I = [...EARS, ['eps', 'ε']];
+const EAR_HINT_I = (side) => `The operator the ${side} pickup reads, when your bass drives T + T̄ on the Ising model: what it hears is Σ (p_a − p_b) ⟨a|O′|b⟩⟨b|T + T̄|a⟩, the lines the two operators share. T hears the left movers' lines alone, T̄ the right movers', T − T̄ the left movers' less the right's (silent at the source on a ring that does not turn). The energy operator ε hears a line of T at level k by k h_ε ⟨ε⟩ (h_ε = ½): through the σ states, by the OPE coefficient C_σεσ = ½, so it is silent on a cold ring, sounds as the ring warms, and fades again hot.`;
+const ISING = (P) => theoryId(P) === 'A3';
 const EAR_ON = (P) => P.probe === 'energy';
 
 const output = [
@@ -4148,8 +4151,10 @@ const output = [
     hint: 'How much of the two pickups, each as it was its delay ago, is given back to the source beside your bass, in volts for volts: the ring hears itself, and each trip round the loop passes through the ring again, scaled by this, so the repeats ring its lines again and again (negative: inverted). The return is work done on the ring too, so feedback heats it. At the defaults the loop stays under 1, every repeat quieter; where its gain passes 1 (with a bright Contact time a pickup round the ring can answer twice a sine near 1 kHz) it sings on by itself after the bass stops, as a delay pedal\'s does, held within ±10 V. At least a sample late (with Every frequency, 1.3 ms).' },
   { id: 'lread', label: 'Left reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('left') },
   { id: 'rread', label: 'Right reads', type: 'select', def: 'o', options: READS, hint: READ_HINT('right') },
-  { id: 'lop', label: 'Left operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P), hint: EAR_HINT('left', false) },
-  { id: 'rop', label: 'Right operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P), hint: EAR_HINT('right', false) },
+  { id: 'lop', label: 'Left operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P) && !ISING(P), hint: EAR_HINT('left', false) },
+  { id: 'rop', label: 'Right operator', type: 'select', def: 'same', options: EARS, showIf: (P) => EAR_ON(P) && !ON_CIRCLE(P) && !ISING(P), hint: EAR_HINT('right', false) },
+  { id: 'lopi', label: 'Left operator', type: 'select', def: 'same', options: EARS_I, showIf: (P) => EAR_ON(P) && ISING(P), hint: EAR_HINT_I('left') },
+  { id: 'ropi', label: 'Right operator', type: 'select', def: 'same', options: EARS_I, showIf: (P) => EAR_ON(P) && ISING(P), hint: EAR_HINT_I('right') },
   { id: 'lopc', label: 'Left operator', type: 'select', def: 'same', options: EARS_C, showIf: (P) => EAR_ON(P) && ON_CIRCLE(P), hint: EAR_HINT('left', true) },
   { id: 'ropc', label: 'Right operator', type: 'select', def: 'same', options: EARS_C, showIf: (P) => EAR_ON(P) && ON_CIRCLE(P), hint: EAR_HINT('right', true) },
   { id: 'mix', label: 'Ring', min: 0, max: 4, def: 2, unit: '%', scale: 100, decimals: 0, perform: true,

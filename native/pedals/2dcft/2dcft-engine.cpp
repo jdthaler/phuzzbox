@@ -111,8 +111,9 @@ Ring ringOf(const double *P) {
   r.thetaL = P[langle] * PI / 180;
   r.readL = static_cast<int>(std::lround(P[lread])); r.readR = static_cast<int>(std::lround(P[rread]));
   if (r.p == model::ENERGY) { // (T + T̄ at the source: each pickup's operator, the circle's own among them there)
-    const bool circle = r.t == model::CIRCLE;
-    r.opL = static_cast<int>(std::lround(P[circle ? lopc : lop])); r.opR = static_cast<int>(std::lround(P[circle ? ropc : rop]));
+    const bool circle = r.t == model::CIRCLE, ising = r.t == model::MINIMAL0;
+    r.opL = static_cast<int>(std::lround(P[circle ? lopc : ising ? lopi : lop])); r.opR = static_cast<int>(std::lround(P[circle ? ropc : ising ? ropi : rop]));
+    if (ising) { if (r.opL == 4) r.opL = 7; if (r.opR == 4) r.opR = 7; } // (the Ising model's ε)
   }
   r.tau = P[contact];
   r.t60 = std::max(0.01, P[decay]);
@@ -174,8 +175,18 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
   // p_L and p_R exchanged). Each operator normalised as T + T̄ is, by its own two-point function
   // (T's c/2 a side: T or T̄ alone √2 times; ∂X∂̄X's and ∂X's 1, against T + T̄'s √c)
   static thread_local std::complex<double> ref[2][Engine::RAW];
-  const model::ZeroModes zm = r.opL >= 4 || r.opR >= 4 ? model::zeroModes(r.t, r.R, beta, r.rotation, r.flux) : model::ZeroModes{};
+  const model::ZeroModes zm = (r.opL >= 4 && r.opL <= 6) || (r.opR >= 4 && r.opR <= 6) ? model::zeroModes(r.t, r.R, beta, r.rotation, r.flux) : model::ZeroModes{};
   const double cc = model::centralCharge(r.t);
+  // and the Ising model's ε, through the σ states: [L_k, ε(1)] = (k + 1)h ε + ∂ε, so a line of T at
+  // level k is heard by ⟨[L_k, ε]⟩ = k h_ε ⟨ε⟩ (h_ε = ½), ⟨ε⟩ the ring's one-point function, from the
+  // σ module alone (C_σεσ = ½): silent cold, where the ring is in its vacuum and ⟨ε⟩ = 0
+  double eps = 0;
+  model::ZeroModes hw = zm;
+  if (r.opL == 7 || r.opR == 7) {
+    const double om = model::turnable(r.rotation);
+    eps = beta > 0 ? model::isingEnergy(beta * (1 - om), beta * (1 + om)) : 0;
+    if (beta > 0) { const model::Ensemble e = model::ensemble(r.t, r.R, beta, r.rotation, r.flux); hw.h = e.h; hw.hb = e.hb; }
+  }
   const auto ear = [&](double phi, int op, int read, std::complex<double> *dst, std::complex<double> *rf) {
     pickup(phi, read, rf);
     if (op == 0) { std::copy(rf, rf + n, dst); return; }
@@ -186,7 +197,7 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
       if (!(k > 1e-9)) { dst[i] = 0; continue; }
       const std::complex<double> q = (cw[3][i] - cw[4][i]) / (2 * EPS) / std::complex<double>(0, DSIGN * k);
       const std::complex<double> cT = 0.5 * (dst[i] + q), cTb = 0.5 * (dst[i] - q);
-      const double vir = cc * (k * k * k - k) / 12, W = 2 * k * zm.h + vir, Wb = 2 * k * zm.hb + vir;
+      const double vir = cc * (k * k * k - k) / 12, W = 2 * k * hw.h + vir, Wb = 2 * k * hw.hb + vir;
       const double over = W > 1e-12 ? 1 / W : 0, overB = Wb > 1e-12 ? 1 / Wb : 0;
       double fT = 0, fTb = 0;
       switch (op) {
@@ -196,6 +207,7 @@ int ringLines(const Ring &r, double beta, double fmax, Line *dest, int max, mode
         case 4: fT = k * zm.plpr * over * std::sqrt(cc); fTb = k * zm.plpr * overB * std::sqrt(cc); break; // ∂X∂̄X
         case 5: fT = k * zm.pl * over * std::sqrt(cc); break;                             // ∂X
         case 6: fTb = k * zm.pr * overB * std::sqrt(cc); break;                           // ∂̄X
+        case 7: fT = k * 0.5 * eps * over * std::sqrt(cc); fTb = k * 0.5 * eps * overB * std::sqrt(cc); break; // ε
       }
       const std::complex<double> eL = fT * cT, eR = fTb * cTb, iw(0, k * u);
       switch (read) { // (each half, a left or a right mover, differentiated as its own states are)

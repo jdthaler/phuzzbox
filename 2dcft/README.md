@@ -257,6 +257,19 @@ boson's own operators can be read too:
 * **∂X** and **∂̄X**, the currents, hear k⟨p_L⟩ and k⟨p_R⟩: silent without a Flux, which alone gives
   the ring a mean momentum, and rising as k with one.
 
+On the Ising model an ear can read the energy operator **ε** (h = h̄ = ½), and there the theory's OPE
+coefficients come in. [L_k, ε(1)] = (k + 1)h ε + ∂ε, and on the ring ⟨∂ε⟩ = −h⟨ε⟩, so ε hears a line
+of T at level k by ⟨[L_k, ε]⟩ = k h_ε ⟨ε⟩: the ring's one-point function of ε. In the vacuum it is 0,
+and of the Ising model's three families only σ's holds ε, by C_σεσ = ½ (ε × ε has no ε), so it
+comes from the σ states alone. For the free fermion it is
+
+  ⟨ε⟩ = η(q) η(q̄)/2Z,  q = e^(−β(1 − Ω)), q̄ = e^(−β(1 + Ω)),
+
+silent on a cold ring, sounding as it warms (0.1228 at β = 2), and fading again hot, as ⟨ε⟩ does on
+an infinite ring at any temperature (7.5e-7 at β = 0.3). The test checks it against the Virasoro
+algebra by hand: the σ module's level-1 states L_−1σ hold ⟨L_1 ε L_−1⟩/2h_σ = C_σεσ(1 + h_ε(h_ε − 1)/2h_σ)
+= −C_σεσ, so ⟨ε⟩Z = ½(q q̄)^(1/24)(1 − q − q̄ + …), with Z from the Ising characters (within 1.1e-7 at β = 10).
+
 Each pickup is levelled as if it read T + T̄, so an operator of its own is as loud as it is beside
 it: a silent one stays silent. The tests check each against the algebra: T − T̄ and T at the source
 against (W − W̄)/(W + W̄) and √2 W/(W + W̄) from the model's ⟨h⟩ and ⟨h̄⟩ (its partition function), on
@@ -367,7 +380,8 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Cooling time**: 0.05–20 s. **Bath temperature**: 0–20 nK. **Rotation**: ±99 % of v.
 * **Ring time**: 0.1–20 s. **Left pickup** and **Right pickup**: 0–180° from the source, each its own way round.
   **Left reads** and **Right reads**: O, ∂ₜO, ∂_θO, ∂O or ∂̄O. **Left operator** and **Right
-  operator**, with T + T̄ at the source: T + T̄, T − T̄, T or T̄, and on the circle ∂X∂̄X, ∂X or ∂̄X.
+  operator**, with T + T̄ at the source: T + T̄, T − T̄, T or T̄; on the circle ∂X∂̄X, ∂X or ∂̄X, and on the
+  Ising model ε.
   **Left delay** and **Right delay**: 0–2000 ms. **Feedback**: ±99 %, the delayed pickups back into the source.
 * **Ring** and **Dry**: the mix. **Level**: gain after it, −1 dB by default so that the footswitch
   doesn't jump.

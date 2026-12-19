@@ -415,6 +415,28 @@ ZeroModes zeroModes(Theory t, double R, double beta, double omega, double flux) 
           L.pl / L.s / std::sqrt(2.0), L.pr / L.s / std::sqrt(2.0), L.plpr / L.s / 2};
 }
 
+double isingEnergy(double bl, double br) {
+  if (!(bl > 0 && br > 0 && std::isfinite(bl) && std::isfinite(br))) return 0;
+  // Z = (q q̄)^(−1/48) ((a ā + b b̄)/2 + x c c̄), η η̄ = (q q̄)^(1/24) e ē, x = (q q̄)^(1/16), with
+  // a, b = Π (1 ± q^(n − ½)), c = Π (1 + q^n), e = Π (1 − q^n): in logarithms, which run past a
+  // double's range hot (a ~ e^(π²/12β))
+  struct Products { double la = 0, lb = 0, lc = 0, le = 0; };
+  const auto products = [](double b) {
+    Products p;
+    for (int n = 1; n < 1000000; n++) {
+      const double qh = std::exp(-b * (n - 0.5)), q = std::exp(-b * n);
+      if (qh < 1e-18) break;
+      p.la += std::log1p(qh); p.lb += std::log1p(-qh); p.lc += std::log1p(q); p.le += std::log1p(-q);
+    }
+    return p;
+  };
+  const Products l = products(bl), r = products(br);
+  const double lx = -(bl + br) / 16;
+  const auto lse = [](double u, double v) { const double m = std::max(u, v); return m + std::log(std::exp(u - m) + std::exp(v - m)); };
+  const double lden = lse(lse(l.la + r.la, l.lb + r.lb) - std::log(2.0), lx + l.lc + r.lc);
+  return 0.5 * std::exp(lx + l.le + r.le - lden);
+}
+
 double solveBeta(Theory t, double R, double mean, double omega, double guess, int iterations, Ensemble *at, double flux) {
   if (!(mean > 0)) { if (at) *at = ensemble(t, R, BETA_MAX, omega, flux); return BETA_MAX; }
   // Newton on u = ln β for g(u) = ln⟨Δ⟩ − ln mean, which falls as β grows: g′ = −β·slope/⟨Δ⟩. Kept

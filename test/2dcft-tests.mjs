@@ -202,9 +202,9 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
     const E = (over) => W({ size: 'fixed', theory: 'allOne', one: 'circle', probe: 'energy', contact: 2e-5, radius: PHI, angle: 0, langle: 0, ...over });
     const Wk = (k, h, c) => 2 * k * h + c * (k ** 3 - k) / 12;
     let worst = 0, worstAng = 0;
-    for (const [P, beta, c] of [[E({ rotation: 0.4 }), 0.5, 1], [E({ rotation: -0.6, radius: 2.5 }), 0.3, 1], [E({ theory: 'allBelow', below: 'A3', rotation: 0.3 }), 0.4, 0.5]]) {
+    for (const [P, beta, c] of [[E({ rotation: 0.4 }), 0.5, 1], [E({ rotation: -0.6, radius: 2.5 }), 0.3, 1], [E({ theory: 'allBelow', below: 'A3', rotation: 0.3 }), 0.4, 0.5], [E({ theory: 'allBelow', below: 'A4', rotation: 0.3 }), 0.4, 0.7]]) {
       const m = meanOf(P, beta), same = linesOf(P, beta).lines.slice(0, 8);
-      const key = P.theory === 'allOne' ? ['lopc', 'ropc'] : ['lop', 'rop'];
+      const key = P.theory === 'allOne' ? ['lopc', 'ropc'] : P.below === 'A3' ? ['lopi', 'ropi'] : ['lop', 'rop'];
       const ears = linesOf({ ...P, [key[0]]: 'tmt', [key[1]]: 't' }, beta).lines;
       const at90 = linesOf({ ...P, angle: 90 }, beta).lines;
       same.forEach((l, i) => {
@@ -214,9 +214,9 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
         worstAng = Math.max(worstAng, rel(absC(at90[i].cR), kap * Math.sqrt(wl * wl + wr * wr + 2 * wl * wr * Math.cos(Math.PI * k))));
       });
     }
-    check(worst < 1e-4, 'Left operator and Right operator: T − T̄ and T at the source hear (W − W̄)/(W + W̄) and √2 W/(W + W̄) of each line of T + T̄, from the Virasoro algebra (the circle turning either way, and the Ising model)', `worst ${worst.toExponential(1)}`);
+    check(worst < 1e-4, 'Left operator and Right operator: T − T̄ and T at the source hear (W − W̄)/(W + W̄) and √2 W/(W + W̄) of each line of T + T̄, from the Virasoro algebra (the circle turning either way, the Ising and tricritical Ising models)', `worst ${worst.toExponential(1)}`);
     check(worstAng < 1e-4, 'a warm ring 90° round: each line of T + T̄ is T\'s and T̄\'s turned opposite ways, |c|² = W² + W̄² + 2WW̄ cos 2kθ (the ring giving back turned as it takes)', `worst ${worstAng.toExponential(1)}`);
-    const still = linesOf({ ...E({ theory: 'allBelow', below: 'A3' }), lop: 'tmt' }, 0.5).lines;
+    const still = linesOf({ ...E({ theory: 'allBelow', below: 'A4' }), lop: 'tmt' }, 0.5).lines;
     check(still.every((l) => absC(l.cL) < 1e-9 * (absC(l.cR) + 1)), 'T − T̄ at the source of a ring that does not turn: silent (left and right movers alike); Rotation brings it in (above)');
     // the modulus: a line of T at level k by k⟨p_L p_R⟩, and ⟨p_L p_R⟩ = ⟨m²/R² − n²R²⟩/2 = (1/2β) ∂ ln Z/∂ ln R
     // (the oscillators' share of Z does not depend on R), from the model's Z by its theta functions
@@ -236,6 +236,31 @@ const cosAt = (f, secs, A = 0.1) => Float32Array.from({ length: Math.round(secs 
       check(same[0].w === 1 && rel(mod[0].cL[0], same[0].cL[0]) < 1e-6 && rel(same[0].cL[0], kappa(same[0].f, 2e-5) * 2 * pl * pl) < 1e-6,
         'with a Flux, the modulus and the currents sound on a cold ring: at k = 1, ⟨[a_1 p_R, L_−1]⟩ = p_L p_R = 2h = W, the modulus hears all of T\'s line');
       check(mod.slice(0, 4).every((l, i) => rel(absC(l.cR) / kappa(l.f, 2e-5), (i + 1) * absC(mod[0].cR) / kappa(mod[0].f, 2e-5)) < 1e-6), '∂X with a Flux, cold: k p_L at level k, its lines rising as k', mod.slice(0, 4).map((l) => absC(l.cR).toFixed(4)).join(', '));
+    }
+    // the Ising model's ε at an ear: a line of T at level k heard by ⟨[L_k, ε]⟩ = k h_ε ⟨ε⟩, through the σ
+    // states. Against Virasoro by hand: only the σ module holds ε (C_σεσ = ½), its level-1 states L_−1σ
+    // hold ⟨L_1 ε L_−1⟩/2h_σ = C_σεσ (1 + h_ε(h_ε − 1)/2h_σ) = −C_σεσ, so ⟨ε⟩ Z = ½ (q q̄)^(1/24) (1 − q − q̄ + …),
+    // with Z from the Ising characters (their products); q = e^(−β(1 − Ω)), q̄ = e^(−β(1 + Ω))
+    {
+      const I = (over) => E({ theory: 'minimal', series: 'A', m: 3, ...over });
+      const prod = (q, f) => { let p = 1; for (let n = 1; n < 400; n++) p *= f(n, q); return p; };
+      const chars = (q) => { const a = prod(q, (n) => 1 + q ** (n - 0.5)), b = prod(q, (n) => 1 - q ** (n - 0.5)), c = prod(q, (n) => 1 + q ** n), u = q ** (-1 / 48);
+        return [u * (a + b) / 2, u * (a - b) / 2, q ** (1 / 16 - 1 / 48) * c]; };
+      const epsOf = (P, beta) => { // ⟨ε⟩ as the ear hears it: its line over T + T̄'s is √c k ⟨ε⟩/(W + W̄)
+        const same = linesOf(P, beta).lines, e = linesOf({ ...P, lopi: 'eps' }, beta).lines, m = meanOf(P, beta), l = same.find((x) => x.w === 2), k = 2;
+        const i = same.indexOf(l), W2 = Wk(k, m.h, 0.5) + Wk(k, m.hb, 0.5);
+        return e[i].cL[0] / l.cL[0] * W2 / (Math.sqrt(0.5) * k);
+      };
+      let worstE = 0; const seen = [];
+      for (const [beta, om] of [[10, 0], [10, 0.2]]) {
+        const ql = Math.exp(-beta * (1 - om)), qr = Math.exp(-beta * (1 + om)), cl = chars(ql), cr = chars(qr), Z = cl[0] * cr[0] + cl[1] * cr[1] + cl[2] * cr[2];
+        const want = 0.5 * (ql * qr) ** (1 / 24) * (1 - ql - qr) / Z, got = epsOf(I({ rotation: om }), beta);
+        worstE = Math.max(worstE, rel(got, want)); seen.push(got.toExponential(4));
+      }
+      check(worstE < 1e-5, 'Left operator and Right operator on the Ising model: ε hears a line of T at level k by k h_ε ⟨ε⟩, ⟨ε⟩ through the σ states against the Virasoro algebra to level 1 (C_σεσ = ½)', `⟨ε⟩ ${seen.join(', ')}, worst ${worstE.toExponential(1)}`);
+      const cold = linesOf({ ...I(), lopi: 'eps' }, 0).lines;
+      const warm = epsOf(I(), 2), hot = epsOf(I(), 0.3);
+      check(cold.every((l) => absC(l.cL) === 0) && warm > 0.01 && hot < 1e-4 * warm, 'ε at an ear: silent on a cold ring, sounding as it warms, fading again hot (⟨ε⟩ vanishes in an infinite hot ring)', `⟨ε⟩ ${warm.toFixed(4)} at β = 2, ${hot.toExponential(1)} at β = 0.3`);
     }
   }
   const ys = run(S, cosAt(l0.f, 8, 0.1)), LP = linesOf(S, ys.st.beta, 21600, true).lines;
