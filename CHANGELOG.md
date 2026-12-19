@@ -11,6 +11,16 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-19 — the Conformal Ring plays the shared 2D CFT model
+
+### Conformal Ring 0.7.0
+- The ring's model is now the 2D CFT model that Forte's 2d CFTs also play, one copy fetched by both
+  from its own repository with its own tests, in place of the pedal's copy, which had drifted
+  from Forte's.
+- With it come Forte's fixes since the port: a probe's weaker lines are no longer dropped once its
+  raw lines fill, and the minimal models' sums cancel more cleanly hot. Its math is fdlibm's, as
+  Forte's is, so the WebAssembly and the plugins agree to the last bit.
+
 ## 2026-12-19 — sharper bands
 
 ### Conformal Ring 0.6.0
