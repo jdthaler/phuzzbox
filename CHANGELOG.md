@@ -11,6 +11,11 @@ Versions change only when `main` is released to `live`, the branch the site is p
 each pull request into `main` leaves a note in `changes/` (`changes/README.md`), and
 `node tools/release.mjs` gathers them into one entry here, bumping each version once.
 
+## 2026-12-19 — fewer rings at once
+
+### Conformal Ring 0.5.0
+- **Rings and Band floor:** with Every frequency, only the N loudest rings ring (each counted once, however many bands hear it), and only those within so many decibels of the loudest; the rest are muted, fading out over 50 ms. Rings 1 is a single ring again, the loudest, found without finding a note.
+
 ## 2026-12-19 — Ring note shown only for a fixed ring; a preset sets every knob
 
 ### PhuzzBox 0.8.1

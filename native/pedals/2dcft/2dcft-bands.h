@@ -36,7 +36,7 @@ class Bands {
  public:
   static constexpr int NB = 13, LINES = 32, BLOCK = 16; // (bands 30 Hz to 1.9 kHz; lines per band's ring)
   static constexpr double RMAX = 24; // (a ring's lines up to 24 times its note: past it a bass gives them next to nothing)
-  static constexpr double F0 = 30, WIDTH = 0.27, QUIET = 1e-5; // (QUIET: 100 dB under a volt, a band or line taken as silent)
+  static constexpr double F0 = 30, WIDTH = 0.27, QUIET = 1e-5, MUTE = 0.05; // (MUTE: a muted ring fades by e in 50 ms) // (QUIET: 100 dB under a volt, a band or line taken as silent)
 
   struct In { // the lines, as ratios to the ring's note: what Engine::relines found
     uint32_t key; double r, d, gamma; std::complex<double> cL, cR, refL, refR; // (ref: the source's own operator, for the gain)
@@ -82,7 +82,10 @@ class Bands {
   double ringNote(int b, double octave) const { return f[b] * octave; }
 
   // a chunk of the bass: adds each pickup's wet sound (before Ring and Level) to oL, oR
-  void process(const float *in, float *oL, float *oR, int m, double gateV, double octave, double tau, double coupling, double cooling) {
+  // keep: how many of the loudest rings ring (NB: all), floor: how far under the loudest one a ring may
+  // be and ring (a ratio of amplitudes, 0: no floor); a ring left out is muted, fading out over MUTE
+  void process(const float *in, float *oL, float *oR, int m, double gateV, double octave, double tau, double coupling, double cooling,
+               int keep = NB, double floor = 0) {
     for (int at = 0; at < m; at += BLOCK) {
       const int n = std::min(BLOCK, m - at);
       // the bands over the block: each one's phase step, and its loudness
@@ -111,12 +114,38 @@ class Bands {
         if (peak[b] > gateV && peak[b] > 0.5 * hold[b]) f[b] += 0.3 * (std::clamp(step / (2 * PI * n * T), 0.5 * fc[b], 2 * fc[b]) - f[b]); // (over about a millisecond)
         env[b] = peak[b];
       }
-      // each band's ring over the block
-      double hottestQ = -1;
+      // each band's strike, and its ring's loudness (its loudest line, or the strike if louder): the
+      // rings that ring are the keep loudest, and those within the floor of the loudest
+      double strike[NB], level[NB], top = 0;
       for (int b = 0; b < NB; b++) {
         const double x = 2 * std::log2(f[b] / fc[b]); // (in half octaves from the centre)
         const double own = std::abs(x) < 1 ? std::cos(PI * x / 2) : 0;
-        const double a = env[b] > gateV && own * env[b] > QUIET ? own * env[b] : 0; // (a band under the Gate strikes nothing)
+        strike[b] = env[b] > gateV && own * env[b] > QUIET ? own * env[b] : 0; // (a band under the Gate strikes nothing)
+        level[b] = strike[b];
+        for (int k = 0; k < nLines; k++) level[b] = std::max(level[b], amp[b][k]);
+        top = std::max(top, level[b]);
+      }
+      // (neighbouring bands that hear one partial size their rings alike, within 6 %, a ring shared between them: each
+      // ring is counted once, by its loudest band, and its bands ring or are muted together)
+      int lead[NB];
+      for (int b = 0; b < NB; b++) {
+        lead[b] = b;
+        for (int j = 0; j < NB; j++)
+          if (std::abs(f[j] / f[b] - 1) < 0.06 && (level[j] > level[lead[b]] || (level[j] == level[lead[b]] && j < lead[b]))) lead[b] = j;
+      }
+      bool muted[NB] = {};
+      for (int b = 0; b < NB; b++) {
+        if (lead[b] != b) continue;
+        int louder = 0;
+        for (int j = 0; j < NB; j++) louder += lead[j] == j && (level[j] > level[b] || (level[j] == level[b] && j < b));
+        muted[b] = louder >= keep || level[b] < floor * top;
+      }
+      for (int b = 0; b < NB; b++) muted[b] = muted[lead[b]];
+      const double fade = std::exp(-n * T / MUTE);
+      // each band's ring over the block
+      double hottestQ = -1;
+      for (int b = 0; b < NB; b++) {
+        const double a = muted[b] ? 0 : strike[b];
         const double fr = f[b] * octave;
         bool live = a > 0;
         for (int k = 0; k < nLines && !live; k++) live = amp[b][k] > 0;
@@ -144,7 +173,7 @@ class Bands {
             }
           }
           for (int k = 0; k < nLines; k++) {
-            const double a0 = amp[b][k], a1 = std::max(a, a0 * (n == BLOCK ? decay[k] : std::exp(-lines[k].gamma * n * T)));
+            const double a0 = amp[b][k], a1 = std::max(a, a0 * (n == BLOCK ? decay[k] : std::exp(-lines[k].gamma * n * T)) * (muted[b] ? fade : 1));
             amp[b][k] = a1 < QUIET ? 0 : a1;
             heat += c.heat[k] * a1 * a1;
             if (!c.heard[k]) continue;
