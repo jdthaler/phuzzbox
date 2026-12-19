@@ -157,12 +157,26 @@ The Operator is the O the bass drives:
 
 ## The pickups: spin
 
-The left pickup is at the source and hears χ(t, 0), whose lines are all in phase: 2d sin ωt for a
-line of weight d. The right pickup sits the Pickup angle θ round the ring. A transition into a state
+At its default the left pickup is at the source and hears χ(t, 0), whose lines are all in phase:
+2d sin ωt for a line of weight d. The right pickup sits its angle θ round the ring. A transition into a state
 of spin s = h − h̄ reaches it as e^(isθ), so each line arrives turned by its states' spins: a
 vertex operator of spin 1 at 120° lags its note by a third of a cycle at the right. Scalars (the
 lightest operator's family on the circle) arrive at ±1, in or out of phase; spinning states spread
-between the ears. At 0° the two pickups are one, and the sound is mono.
+between the ears. A line whose states come in pairs of spin ±s reaches the right as cos sθ: at the
+default 90° the lines of odd spin (every other line of the Golden ring, the odd ones of the energy
+density) sit on a node there and are heard at the left alone. The left pickup can sit its own angle
+θ_L round the other way: there a state of spin s is turned by e^(−isθ_L), and as the weights are real
+each line reaches it as the conjugate of what a pickup θ_L the right's way hears. With the two at the
+same angle they are mirror images, every line as loud in both ears and turned opposite ways. With both
+at 0° they are one pickup at the source, and the sound is mono.
+
+So with the left at the source the two ears hear different things. The left hears the ring's contact term whole:
+the far lines' answers, all in phase there, sum to a nearly instant answer that follows the bass
+closely, and an operator whose lines grow with frequency (a spinning vertex operator, the energy
+density) is mostly that. Round the ring those far lines arrive turned by their spins and cancel, so
+the right hears the ring itself, its lines ringing. Each pickup is levelled for a bass on its own
+(below), or the right would be up to 38 dB quieter than the left (the spinning vertex operator on the
+riff) and the sound would seem to come from the left alone.
 
 ## Heat
 
@@ -219,8 +233,12 @@ and the pickups, so a line at f is reached by e^(−(2πfτ)²): at the default 
 
 The pickups' gain follows the ring: the ring's answer to a sine at ω, summed over every line, the far
 ones too, H(ω) = Σ (c/(γ − i(ωₗ − ω)) − c̄/(γ + i(ωₗ + ω)))/i, is taken at each line below 1 kHz and
-between them from 30 Hz, and its largest is brought to 1. So heat changes what you hear, not how
-loud. The tests check the engine's answer to a sine at both pickups against this sum, within 2 %.
+between them from 30 Hz, and the left's largest is brought to 1. So heat changes what you hear, not
+how loud. The right is brought to the left's power for a bass: ∫ |H(ω)|² weighed by a bass's
+spectrum (falling as 1/f² above 200 Hz), from H between the lines on a sixth-of-an-octave grid and
+each line's own peak, π|c|²/γ, lifted at most 40 dB. On the riff every preset's two ears are then
+within 6 dB (the spinning vertex operator's right 5.7 dB down; most within 1 dB). The tests check the
+engine's answer to a sine at both pickups against this sum, within 2 % (0.38 %).
 It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 % warm with 96 lines
 (WebAssembly).
 
@@ -237,14 +255,14 @@ It costs 1.7 % of a core at the defaults on the riff, tracker and all, and 2.5 %
 * **Contact time**: 0.02–2 ms; shorter is brighter.
 * **Coupling**: 0.001–3 quanta/V; how hard the bass pushes, and how fast it heats the ring.
 * **Cooling time**: 0.05–20 s. **Bath temperature**: 0–20 nK. **Rotation**: ±99 % of v.
-* **Ring time**: 0.1–20 s. **Pickup angle**: 0–180°.
+* **Ring time**: 0.1–20 s. **Left pickup** and **Right pickup**: 0–180° from the source, each its own way round.
 * **Ring** and **Dry**: the mix. **Level**: gain after it, −1 dB by default so that the footswitch
   doesn't jump.
 
 ## The views
 
-* **The ring**: the ring from above, the note it is sized to at its centre, the source and the left pickup at the top, the right pickup
-  the Pickup angle round it (drag it). It glows with its temperature, blue when cold and orange
+* **The ring**: the ring from above, the note it is sized to at its centre, the source at the top, the right pickup
+  its angle round one way and the left its angle the other (drag either). It glows with its temperature, blue when cold and orange
   when hot, with the last ten seconds of temperature below and the bath's as a dashed line. Each
   push of the source sends energy round both ways, drawn a turn a second.
 * **The lines**: each line at its frequency, as tall as the ring answers a sine there; solid at
